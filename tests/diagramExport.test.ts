@@ -5,6 +5,7 @@ import { computeGeometry, pointOnCurve } from "@/services/diagramGeometry";
 import { NODE_HEIGHT, NODE_WIDTH } from "@/services/diagramLayout";
 import { mixHex } from "@/services/diagramPalette";
 import { escapeXml, fitText, toDiagramSvg } from "@/services/diagramSvg";
+import { frameAt, LEAD_MS, recordingExtension, TAIL_MS } from "@/services/flowRecording";
 import { component, smallProject } from "./helpers";
 
 const PADDING = 32;
@@ -226,5 +227,44 @@ describe("diagram SVG", () => {
     const svg = toDiagramSvg([], [], { emptyMessage: "Nothing here yet." });
     expect(svg).toContain(">Nothing here yet.<");
     expect(svg).toContain("</svg>");
+  });
+});
+
+describe("flow recording timing", () => {
+  const flow = {
+    id: "f1",
+    name: "Place an order",
+    description: "",
+    steps: [
+      { edgeIds: ["r1"], caption: "First" },
+      { edgeIds: ["r2"], caption: "Second" },
+      { edgeIds: ["r3"], caption: "Third" },
+    ],
+  };
+  const STEP = 1_000;
+
+  it("shows the still diagram during the lead-in", () => {
+    expect(frameAt(0, flow, STEP)).toEqual({ stepIndex: -1, progress: 0 });
+    expect(frameAt(LEAD_MS - 1, flow, STEP)).toEqual({ stepIndex: -1, progress: 0 });
+  });
+
+  it("starts the first step right after the lead-in", () => {
+    expect(frameAt(LEAD_MS, flow, STEP)).toEqual({ stepIndex: 0, progress: 0 });
+    expect(frameAt(LEAD_MS + STEP / 2, flow, STEP)).toEqual({ stepIndex: 0, progress: 0.5 });
+  });
+
+  it("moves to the next step exactly on the boundary", () => {
+    expect(frameAt(LEAD_MS + STEP, flow, STEP)).toEqual({ stepIndex: 1, progress: 0 });
+    expect(frameAt(LEAD_MS + STEP * 2, flow, STEP)).toEqual({ stepIndex: 2, progress: 0 });
+  });
+
+  it("returns to the still diagram once every step has played", () => {
+    expect(frameAt(LEAD_MS + STEP * flow.steps.length, flow, STEP)).toEqual({ stepIndex: -1, progress: 1 });
+    expect(frameAt(LEAD_MS + STEP * flow.steps.length + TAIL_MS, flow, STEP)).toEqual({ stepIndex: -1, progress: 1 });
+  });
+
+  it("names the file after the codec the browser chose", () => {
+    expect(recordingExtension("video/webm;codecs=vp9")).toBe("webm");
+    expect(recordingExtension("video/mp4")).toBe("mp4");
   });
 });

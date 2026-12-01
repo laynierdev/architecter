@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
 import { ShareModal } from "@/components/projects/ShareModal";
+import { RecordFlowModal } from "./RecordFlowModal";
 import { Modal } from "@/components/ui/Modal";
 import { downloadBlob, downloadText, slug } from "@/components/ui/download";
 import { useAction } from "@/components/ui/useAction";
@@ -34,6 +35,7 @@ export function ExportActions() {
   const { project } = useProject();
   const { busy, error, run } = useAction();
   const [sharing, setSharing] = useState(false);
+  const [recording, setRecording] = useState(false);
   const base = slug(project.name);
   const noComponents = project.components.length === 0;
 
@@ -106,6 +108,20 @@ export function ExportActions() {
           </button>
         </div>
         <div className="col-12 col-md-6">
+          <button
+            type="button"
+            className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start"
+            disabled={project.flows.length === 0}
+            onClick={() => setRecording(true)}
+          >
+            <i className="bi bi-record-circle mt-1" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="d-block fw-semibold">Record the flow</span>
+              <span className="d-block fs-xs text-muted-ar">A video of a flow playing step by step, for a demo or a slide.</span>
+            </span>
+          </button>
+        </div>
+        <div className="col-12 col-md-6">
           <Link href={`/projects/${project.id}/print`} className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start">
             <i className="bi bi-printer mt-1" aria-hidden="true" />
             <span className="min-w-0">
@@ -142,6 +158,7 @@ export function ExportActions() {
         </div>
       )}
       {sharing && <ShareModal project={project} onClose={() => setSharing(false)} />}
+      {recording && <RecordFlowModal project={project} onClose={() => setRecording(false)} />}
     </div>
   );
 }
