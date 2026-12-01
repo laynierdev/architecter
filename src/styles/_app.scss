@@ -2,7 +2,7 @@
 // Every colour the interface uses is declared here once, in both themes. Components reference the
 // tokens only, so a new theme never means editing components. `data-theme` is set on <html> by
 // public/theme.js before the first paint (see src/services/theme.ts).
-:root {
+@mixin light-tokens {
   --ar-ink: #1d2433;
   --ar-muted: #5f6879; // 5.9:1 on white (WCAG AA)
   --ar-surface: #ffffff;
@@ -42,24 +42,15 @@
   --tone-neutral-ink: #4a5263;
   --tone-neutral-border: #dfe3ea;
 
-  --ar-topbar-h: 56px;
-
-  // Component kinds and pulse colours are shared by both themes: they also appear in exported
-  // SVGs and recordings, which are always rendered on a light background.
-  --kind-client: #5c6bc0;
-  --kind-gateway: #0f9d8a;
-  --kind-service: #2f7be5;
-  --kind-database: #d98a00;
-  --kind-cache: #d6455d;
-  --kind-queue: #8e5bd6;
-  --kind-external: #6b7385;
-
-  --pulse-sync: #ff8a1f;
-  --pulse-async: #b06cff;
+  --ar-secondary-ink: #565e6a;
+  --ar-secondary-border: #8b939e;
+  --ar-secondary-disabled: #6f7783;
+  --ar-success-ink: #146c43;
+  --ar-danger-ink: #b02a37;
 }
 
 // Dark theme. Contrast of text on its own background is kept at or above the AA ratio of 4.5:1.
-:root[data-theme="dark"] {
+@mixin dark-tokens {
   --ar-ink: #e6e9f0;
   --ar-muted: #a4adbd; // 7.1:1 on --ar-surface
   --ar-surface: #1a1f2a;
@@ -97,6 +88,35 @@
   --tone-neutral-bg: #262c38;
   --tone-neutral-ink: #b4bccb;
   --tone-neutral-border: #38404f;
+
+  --ar-secondary-ink: #c2cad6;
+  --ar-secondary-border: #4a5361;
+  --ar-secondary-disabled: #7b8594;
+  --ar-success-ink: #68d79b;
+  --ar-danger-ink: #ff93a1;
+}
+
+:root {
+  @include light-tokens;
+
+  --ar-topbar-h: 56px;
+
+  // Component kinds and pulse colours are shared by both themes: they also appear in exported
+  // SVGs and recordings, which are always rendered on a light background.
+  --kind-client: #5c6bc0;
+  --kind-gateway: #0f9d8a;
+  --kind-service: #2f7be5;
+  --kind-database: #d98a00;
+  --kind-cache: #d6455d;
+  --kind-queue: #8e5bd6;
+  --kind-external: #6b7385;
+
+  --pulse-sync: #ff8a1f;
+  --pulse-async: #b06cff;
+}
+
+:root[data-theme="dark"] {
+  @include dark-tokens;
 }
 
 body {
@@ -475,21 +495,33 @@ body {
 
 .react-flow__node, .react-flow__edge { outline: none; }
 
-// React Flow ships a light-only stylesheet: these few rules follow the theme instead. The dot grid
-// is set here rather than through the `color` prop, which cannot read a CSS variable reliably.
-.react-flow__background circle { fill: var(--ar-dots); }
-.react-flow__controls { box-shadow: 0 1px 6px rgba(10, 14, 24, 0.25); }
-.react-flow__controls-button {
-  background: var(--ar-surface);
-  border-bottom: 1px solid var(--ar-border);
-  fill: var(--ar-ink);
-  &:hover { background: var(--ar-surface-2); }
-}
-.react-flow__minimap-mask { fill: color-mix(in srgb, var(--ar-bg) 70%, transparent); }
-.react-flow__minimap { background: var(--ar-surface); border: 1px solid var(--ar-border); border-radius: 0.4rem; }
-.react-flow__attribution {
-  background: var(--ar-glass);
-  a { color: var(--ar-muted); }
+// React Flow ships a light-only stylesheet. It is imported from a component deeper in the tree,
+// so it can be injected after this file: these overrides are scoped to `.react-flow` to win on
+// specificity rather than on source order.
+.react-flow {
+  // The dot grid is set here rather than through the `color` prop, which cannot read a variable.
+  .react-flow__background circle { fill: var(--ar-dots); }
+
+  .react-flow__controls { box-shadow: 0 1px 6px rgba(10, 14, 24, 0.25); }
+  .react-flow__controls-button {
+    background: var(--ar-surface);
+    border-bottom: 1px solid var(--ar-border);
+    fill: var(--ar-ink);
+    &:hover { background: var(--ar-surface-2); }
+    svg { fill: currentColor; }
+  }
+
+  .react-flow__minimap {
+    background: var(--ar-surface);
+    border: 1px solid var(--ar-border);
+    border-radius: 0.4rem;
+  }
+  .react-flow__minimap-mask { fill: color-mix(in srgb, var(--ar-bg) 70%, transparent); }
+
+  .react-flow__attribution {
+    background: var(--ar-glass);
+    a { color: var(--ar-muted); }
+  }
 }
 
 // Chat ------------------------------------------------------------------
@@ -561,22 +593,8 @@ a.ar-card-link:hover { background: var(--ar-hover); }
 
 // Contrast (WCAG AA, 4.5:1 for normal text) ---------------------------------
 // Bootstrap's default secondary grey (#6c757d) and success green (#198754) are slightly too light
-// on white; the dark theme needs the opposite correction, so both are driven by tokens.
-:root {
-  --ar-secondary-ink: #565e6a;
-  --ar-secondary-border: #8b939e;
-  --ar-secondary-disabled: #6f7783;
-  --ar-success-ink: #146c43;
-  --ar-danger-ink: #b02a37;
-}
-:root[data-theme="dark"] {
-  --ar-secondary-ink: #c2cad6;
-  --ar-secondary-border: #4a5361;
-  --ar-secondary-disabled: #7b8594;
-  --ar-success-ink: #68d79b;
-  --ar-danger-ink: #ff93a1;
-}
-
+// on white; the dark theme needs the opposite correction, so both are driven by tokens
+// (declared in the two mixins at the top of this file).
 .btn-outline-secondary {
   --bs-btn-color: var(--ar-secondary-ink);
   --bs-btn-border-color: var(--ar-secondary-border);
@@ -601,3 +619,69 @@ a.ar-card-link:hover { background: var(--ar-hover); }
 
 // The skip link moves focus to <main>; it needs no visible outline (it is not a control).
 #main-content:focus { outline: none; }
+
+// Printing ------------------------------------------------------------------
+// The printable document (/projects/<id>/print) is an ordinary page; printing hides the
+// application chrome around it. Everything is forced back to the light palette, because a dark
+// theme on paper wastes ink and reads badly.
+@media print {
+  :root, :root[data-theme="dark"] { @include light-tokens; }
+
+  @page { margin: 16mm; }
+
+  body { background: #fff; }
+
+  .ar-topbar,
+  .ar-sidebar,
+  .skip-link,
+  .print-toolbar,
+  .ar-dialog,
+  .workspace-toolbar { display: none !important; }
+
+  .ar-shell { display: block; min-height: 0; }
+  .ar-main { padding: 0; }
+
+  .ar-card { border-color: #d7dbe3; }
+
+  // Keep a heading with the text that follows it, and never split a short block across pages.
+  h1, h2, h3, h4 { break-after: avoid; }
+  .avoid-break, .print-figure, table, figure, li { break-inside: avoid; }
+  .print-section { break-before: auto; }
+
+  .print-doc {
+    font-size: 10.5pt;
+    .table { font-size: 9pt; }
+    .fs-xs { font-size: 8.8pt; }
+  }
+
+  // Bootstrap's dark palette is still on <html> while printing: its text colours would come out
+  // white on white. These are the variables its components actually read.
+  :root, :root[data-theme="dark"] {
+    --bs-emphasis-color: #1d2433;
+    --bs-emphasis-color-rgb: 29, 36, 51;
+    --bs-secondary-color: rgba(29, 36, 51, 0.75);
+    --bs-secondary-bg: #e9ecef;
+    --bs-tertiary-color: rgba(29, 36, 51, 0.5);
+    --bs-tertiary-bg: #f8f9fa;
+    --bs-table-color: #1d2433;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: #d7dbe3;
+    --bs-table-striped-color: #1d2433;
+    --bs-table-hover-color: #1d2433;
+  }
+
+  // A left-to-right architecture is unreadable squeezed into a portrait column, so the diagram
+  // gets a landscape page to itself. Named pages are honoured by current Chromium and Safari;
+  // elsewhere it simply prints on a portrait page as before.
+  @page diagram { size: A4 landscape; margin: 12mm; }
+  .print-figure {
+    page: diagram;
+    break-before: page;
+    break-after: page;
+    text-align: center;
+    img { max-width: 100%; max-height: 165mm; height: auto; }
+  }
+
+  // Bootstrap's responsive table wrapper would otherwise clip columns on paper.
+  .table-responsive { overflow: visible !important; }
+}

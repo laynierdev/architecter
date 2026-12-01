@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
 import { Modal } from "@/components/ui/Modal";
 import { downloadBlob, downloadText, slug } from "@/components/ui/download";
@@ -92,6 +93,15 @@ export function ExportActions() {
   return (
     <div>
       <div className="row g-2">
+        <div className="col-12 col-md-6">
+          <Link href={`/projects/${project.id}/print`} className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start">
+            <i className="bi bi-printer mt-1" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="d-block fw-semibold">Printable document</span>
+              <span className="d-block fs-xs text-muted-ar">The whole project on one page, ready to print or save as PDF.</span>
+            </span>
+          </Link>
+        </div>
         {actions.map((action) => (
           <div key={action.id} className="col-12 col-md-6">
             <button

@@ -7,7 +7,7 @@
 // sets together with `[data-theme]`. Because this file is loaded after Bootstrap, the overrides
 // below would win over that palette, so each one is declared for both themes.
 
-:root {
+@mixin bootstrap-light {
   --bs-primary: #3d5af1;
   --bs-primary-rgb: 61, 90, 241;
   --bs-primary-text-emphasis: #1c2d8a;
@@ -29,6 +29,8 @@
   --ar-btn-hover-bg: #2f49d6;
   --ar-btn-active-bg: #2840c0;
 }
+
+:root { @include bootstrap-light; }
 
 :root[data-theme="dark"] {
   --bs-primary: #5d77ff;
@@ -84,3 +86,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 600; }
 a { text-decoration: none; }
 dt { font-size: 0.78rem; color: var(--ar-muted); font-weight: 500; }
 dd { margin-bottom: 0.75rem; }
+
+// On paper the Bootstrap palette goes back to light as well (see the print block in _app.scss).
+@media print {
+  :root, :root[data-theme="dark"] { @include bootstrap-light; }
+}
