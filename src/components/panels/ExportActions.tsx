@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
+import { ShareModal } from "@/components/projects/ShareModal";
 import { Modal } from "@/components/ui/Modal";
 import { downloadBlob, downloadText, slug } from "@/components/ui/download";
 import { useAction } from "@/components/ui/useAction";
@@ -31,6 +33,7 @@ const CREDIT = "Made with Architecter · github.com/laynierdev/architecter";
 export function ExportActions() {
   const { project } = useProject();
   const { busy, error, run } = useAction();
+  const [sharing, setSharing] = useState(false);
   const base = slug(project.name);
   const noComponents = project.components.length === 0;
 
@@ -94,6 +97,15 @@ export function ExportActions() {
     <div>
       <div className="row g-2">
         <div className="col-12 col-md-6">
+          <button type="button" className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start" onClick={() => setSharing(true)}>
+            <i className="bi bi-share mt-1" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="d-block fw-semibold">Share a read-only link</span>
+              <span className="d-block fs-xs text-muted-ar">The project travels inside the link. Nothing is uploaded.</span>
+            </span>
+          </button>
+        </div>
+        <div className="col-12 col-md-6">
           <Link href={`/projects/${project.id}/print`} className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start">
             <i className="bi bi-printer mt-1" aria-hidden="true" />
             <span className="min-w-0">
@@ -129,6 +141,7 @@ export function ExportActions() {
           {error}
         </div>
       )}
+      {sharing && <ShareModal project={project} onClose={() => setSharing(false)} />}
     </div>
   );
 }
