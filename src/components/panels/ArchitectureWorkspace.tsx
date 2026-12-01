@@ -11,6 +11,7 @@ import { useAction } from "@/components/ui/useAction";
 import { useProject } from "@/state/ProjectContext";
 import { AdvisorPanel } from "./AdvisorPanel";
 import { ComponentDetails } from "./ComponentDetails";
+import { ExportModal } from "./ExportActions";
 import { ComponentFormModal, DeleteComponentModal, DeleteRelationshipModal, ProposalReviewModal, RelationshipFormModal, SnapshotsModal } from "./ArchitectureModals";
 
 type Tab = "details" | "advisor" | "summary";
@@ -27,6 +28,7 @@ type ModalState =
   | { type: "delete-component"; component: ArchComponent }
   | { type: "delete-relationship"; relationship: Relationship }
   | { type: "snapshots" }
+  | { type: "export" }
   | { type: "proposal"; proposal: ChangeProposal }
   | null;
 
@@ -96,6 +98,9 @@ export function ArchitectureWorkspace() {
         </button>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setModal({ type: "snapshots" })}>
           <i className="bi bi-clock-history me-1" aria-hidden="true" />Snapshots ({project.snapshots.length})
+        </button>
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setModal({ type: "export" })}>
+          <i className="bi bi-download me-1" aria-hidden="true" />Export
         </button>
 
         <span className="toolbar-sep" aria-hidden="true" />
@@ -184,6 +189,7 @@ export function ArchitectureWorkspace() {
       {modal?.type === "delete-component" && <DeleteComponentModal component={modal.component} onClose={closeModal} onDeleted={() => setSelection(null)} />}
       {modal?.type === "delete-relationship" && <DeleteRelationshipModal relationship={modal.relationship} onClose={closeModal} onDeleted={() => setSelection(null)} />}
       {modal?.type === "snapshots" && <SnapshotsModal onClose={closeModal} />}
+      {modal?.type === "export" && <ExportModal onClose={closeModal} />}
       {modal?.type === "proposal" && <ProposalReviewModal proposal={modal.proposal} onClose={closeModal} onApplied={() => setSelection(null)} />}
     </div>
   );

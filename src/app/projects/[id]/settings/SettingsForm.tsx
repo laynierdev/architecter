@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
 import { updateProjectInfo } from "@/domain/project";
+import { ExportActions } from "@/components/panels/ExportActions";
 import { Credits } from "@/components/ui/Credits";
 import { Field, FormError } from "@/components/ui/Fields";
-import { downloadText, slug } from "@/components/ui/download";
 import { useProject } from "@/state/ProjectContext";
 
 export function SettingsForm() {
@@ -15,14 +14,6 @@ export function SettingsForm() {
   const [description, setDescription] = useState(project.description);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const base = slug(project.name);
-
-  const exports = [
-    { label: "JSON backup", file: `${base}.architecter.json`, mime: "application/json", build: () => exportProjectJson(project), icon: "bi-file-earmark-code" },
-    { label: "Markdown documentation", file: `${base}.md`, mime: "text/markdown", build: () => toMarkdown(project), icon: "bi-markdown" },
-    { label: "Decision records (ADRs)", file: `${base}-adrs.md`, mime: "text/markdown", build: () => adrsToMarkdown(project), icon: "bi-journal-text", disabled: project.adrs.length === 0 },
-    { label: "Mermaid diagram", file: `${base}.mmd`, mime: "text/plain", build: () => toMermaid(project), icon: "bi-diagram-3", disabled: project.components.length === 0 },
-  ];
 
   return (
     <div className="ar-stack ar-stack-sm">
@@ -49,13 +40,7 @@ export function SettingsForm() {
       <section className="ar-card ar-card-body" aria-labelledby="export-h">
         <h2 id="export-h" className="h6">Export</h2>
         <p className="fs-xs text-muted-ar">Exports are generated from your project data, never from a separate AI summary. To restore a backup, use “Import backup” on the dashboard. Source documents keep their extracted text in the backup, but not the original files.</p>
-        <div className="d-flex flex-wrap gap-2">
-          {exports.map((x) => (
-            <button key={x.label} type="button" className="btn btn-outline-secondary" disabled={x.disabled} onClick={() => downloadText(x.file, x.build(), x.mime)}>
-              <i className={`bi ${x.icon} me-1`} aria-hidden="true" />{x.label}
-            </button>
-          ))}
-        </div>
+        <ExportActions />
       </section>
 
       <section className="ar-card ar-card-body" aria-labelledby="ai-h">

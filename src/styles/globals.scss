@@ -2,6 +2,10 @@
 
 // Bootstrap 5 is loaded as compiled CSS (see layout.tsx) and themed below with its CSS variables.
 // Compiling Bootstrap's SCSS sources is avoided because Turbopack cannot resolve their partial imports.
+//
+// Bootstrap 5.3 brings its own dark palette under `[data-bs-theme="dark"]`, which public/theme.js
+// sets together with `[data-theme]`. Because this file is loaded after Bootstrap, the overrides
+// below would win over that palette, so each one is declared for both themes.
 
 :root {
   --bs-primary: #3d5af1;
@@ -19,34 +23,64 @@
   --bs-link-decoration: none;
   --bs-body-font-size: 0.9375rem;
   --bs-heading-color: #1d2433;
+
+  // Button colours for the primary action, in both themes.
+  --ar-btn-bg: #3d5af1;
+  --ar-btn-hover-bg: #2f49d6;
+  --ar-btn-active-bg: #2840c0;
+}
+
+:root[data-theme="dark"] {
+  --bs-primary: #5d77ff;
+  --bs-primary-rgb: 93, 119, 255;
+  --bs-primary-text-emphasis: #c3cdfb;
+  --bs-primary-bg-subtle: #1b2448;
+  --bs-primary-border-subtle: #33406f;
+  --bs-body-bg: #12151c;
+  --bs-body-color: #e6e9f0;
+  --bs-border-color: #2f3745;
+  --bs-link-color: #a9b8ff;
+  --bs-link-color-rgb: 169, 184, 255;
+  --bs-link-hover-color: #c7d1ff;
+  --bs-heading-color: #e6e9f0;
+
+  --ar-btn-bg: #4a63e8;
+  --ar-btn-hover-bg: #5c74f2;
+  --ar-btn-active-bg: #3d55d6;
 }
 
 .btn-primary {
-  --bs-btn-bg: #3d5af1;
-  --bs-btn-border-color: #3d5af1;
-  --bs-btn-hover-bg: #2f49d6;
-  --bs-btn-hover-border-color: #2f49d6;
-  --bs-btn-active-bg: #2840c0;
-  --bs-btn-active-border-color: #2840c0;
-  --bs-btn-disabled-bg: #3d5af1;
-  --bs-btn-disabled-border-color: #3d5af1;
+  --bs-btn-bg: var(--ar-btn-bg);
+  --bs-btn-border-color: var(--ar-btn-bg);
+  --bs-btn-hover-bg: var(--ar-btn-hover-bg);
+  --bs-btn-hover-border-color: var(--ar-btn-hover-bg);
+  --bs-btn-active-bg: var(--ar-btn-active-bg);
+  --bs-btn-active-border-color: var(--ar-btn-active-bg);
+  --bs-btn-disabled-bg: var(--ar-btn-bg);
+  --bs-btn-disabled-border-color: var(--ar-btn-bg);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff;
 }
 .btn-outline-primary {
-  --bs-btn-color: #2540d8;
-  --bs-btn-border-color: #3d5af1;
-  --bs-btn-hover-bg: #3d5af1;
-  --bs-btn-hover-border-color: #3d5af1;
-  --bs-btn-active-bg: #3d5af1;
-  --bs-btn-active-border-color: #3d5af1;
+  --bs-btn-color: var(--ar-primary-text);
+  --bs-btn-border-color: var(--ar-primary);
+  --bs-btn-hover-bg: var(--ar-btn-bg);
+  --bs-btn-hover-border-color: var(--ar-btn-bg);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--ar-btn-bg);
+  --bs-btn-active-border-color: var(--ar-btn-bg);
+  --bs-btn-active-color: #fff;
 }
-.text-bg-primary { background-color: #3d5af1 !important; }
-.text-primary { color: #2540d8 !important; }
-.bg-primary-subtle { background-color: #e7ebfe !important; }
+.text-bg-primary { background-color: var(--ar-btn-bg) !important; color: #fff !important; }
+.text-primary { color: var(--ar-primary-text) !important; }
+.bg-primary-subtle { background-color: var(--bs-primary-bg-subtle) !important; }
 .form-control:focus, .form-select:focus {
-  border-color: #8a9bf7;
-  box-shadow: 0 0 0 0.2rem rgba(61, 90, 241, 0.2);
+  border-color: var(--ar-primary);
+  box-shadow: 0 0 0 0.2rem var(--ar-primary-subtle);
 }
 h1, h2, h3, h4, h5, h6 { font-weight: 600; }
 a { text-decoration: none; }
-dt { font-size: 0.78rem; color: #5f6879; font-weight: 500; }
+dt { font-size: 0.78rem; color: var(--ar-muted); font-weight: 500; }
 dd { margin-bottom: 0.75rem; }
