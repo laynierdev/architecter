@@ -200,10 +200,21 @@ describe("diagram SVG", () => {
     expect(svg).not.toContain(">Message queue<");
   });
 
-  it("translates the legend when given other labels", () => {
-    const svg = toDiagramSvg(project.components, project.relationships, {}, { client: "Cliente", gateway: "Pasarela", service: "Servicio", database: "Base de datos", cache: "Cache", queue: "Cola", external: "Servicio externo" });
+  it("translates every word in the key when given other labels", () => {
+    const svg = toDiagramSvg(
+      project.components,
+      project.relationships,
+      {},
+      {
+        kinds: { client: "Cliente", gateway: "Pasarela", service: "Servicio", database: "Base de datos", cache: "Cache", queue: "Cola", external: "Servicio externo" },
+        synchronous: "Sincrona",
+        asynchronous: "Asincrona",
+      },
+    );
     expect(svg).toContain(">Cliente<");
     expect(svg).toContain(">Base de datos<");
+    expect(svg).toContain(">Sincrona<");
+    expect(svg).not.toContain(">Synchronous<");
   });
 
   it("can be left without a legend", () => {

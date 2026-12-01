@@ -316,6 +316,8 @@ const en = {
   "settings.aboutTitle": "About",
 
   // Export, share, print and recording ---------------------------------------
+  "diagram.synchronous": "Synchronous",
+  "diagram.asynchronous": "Asynchronous",
   "export.dialogTitle": "Export and share",
   "export.preparing": "Preparing the file…",
   "export.shareLabel": "Share a read-only link",
@@ -1088,6 +1090,8 @@ const es: Record<MessageKey, string> = {
   "settings.aboutTitle": "Acerca de",
 
   // Export, share, print and recording ---------------------------------------
+  "diagram.synchronous": "Sincrona",
+  "diagram.asynchronous": "Asincrona",
   "export.dialogTitle": "Exportar y compartir",
   "export.preparing": "Preparando el archivo…",
   "export.shareLabel": "Compartir un enlace de solo lectura",

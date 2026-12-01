@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { rankAlternatives } from "@/domain/comparison";
 import { riskScore, sortRisksBySeverity } from "@/domain/risks";
-import type { ComponentKind, Project } from "@/domain/types";
+import type { Project } from "@/domain/types";
 import { Credits } from "@/components/ui/Credits";
+import { diagramLabels } from "@/i18n/diagramLabels";
 import { KIND_LABELS, PROVENANCE_LABELS } from "@/services/kindMeta";
 import { toDiagramSvg } from "@/services/diagramSvg";
 import { useT, type Translate } from "@/i18n/I18nProvider";
@@ -47,8 +48,7 @@ function List({ items, empty }: { items: React.ReactNode[]; empty: string }) {
 function DiagramFigure({ project, t }: { project: Project; t: Translate }) {
   const source = useMemo(() => {
     if (project.components.length === 0) return null;
-    const kindLabels = Object.fromEntries(Object.entries(KIND_LABELS).map(([kind, key]) => [kind, t(key)])) as Record<ComponentKind, string>;
-    const svg = toDiagramSvg(project.components, project.relationships, { legend: true }, kindLabels);
+    const svg = toDiagramSvg(project.components, project.relationships, { legend: true }, diagramLabels(t));
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }, [project.components, project.relationships, t]);
 

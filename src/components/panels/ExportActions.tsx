@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
-import type { ComponentKind } from "@/domain/types";
 import { ShareModal } from "@/components/projects/ShareModal";
 import { RecordFlowModal } from "./RecordFlowModal";
 import { Modal } from "@/components/ui/Modal";
@@ -12,7 +11,7 @@ import { useAction } from "@/components/ui/useAction";
 import { svgToPngBlob } from "@/services/diagramRaster";
 import { toDiagramSvg } from "@/services/diagramSvg";
 import { useT } from "@/i18n/I18nProvider";
-import { KIND_LABELS } from "@/services/kindMeta";
+import { diagramLabels } from "@/i18n/diagramLabels";
 import { useProject } from "@/state/ProjectContext";
 
 /**
@@ -44,13 +43,12 @@ export function ExportActions() {
   const noComponents = project.components.length === 0;
 
   // The key in an exported diagram is written in the language the interface is in.
-  const kindLabels = Object.fromEntries(Object.entries(KIND_LABELS).map(([kind, key]) => [kind, t(key)])) as Record<ComponentKind, string>;
   const diagramSvg = () =>
     toDiagramSvg(
       project.components,
       project.relationships,
       { title: project.name, subtitle: project.tagline || project.architectureStyle, footer: CREDIT },
-      kindLabels,
+      diagramLabels(t),
     );
 
   const actions: ExportAction[] = [

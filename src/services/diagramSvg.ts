@@ -13,6 +13,19 @@ import { DIAGRAM_FONT, DIAGRAM_PALETTE as P, KIND_COLORS, KIND_INITIALS, mixHex 
  * system sans-serif, so text is never missing even though the file stays a few kilobytes.
  */
 
+/** Every word the drawing contains, so an export follows the interface language. */
+export interface DiagramLabels {
+  kinds: Record<ComponentKind, string>;
+  synchronous: string;
+  asynchronous: string;
+}
+
+export const DEFAULT_DIAGRAM_LABELS: DiagramLabels = {
+  kinds: { client: "Client", gateway: "Gateway", service: "Service", database: "Database", cache: "Cache", queue: "Message queue", external: "External service" },
+  synchronous: "Synchronous",
+  asynchronous: "Asynchronous",
+};
+
 export interface DiagramSvgOptions {
   /** Heading drawn above the diagram (usually the project name). */
   title?: string;
@@ -85,11 +98,11 @@ interface LegendItem {
   color: string;
 }
 
-function legendItems(components: readonly ArchComponent[], relationships: readonly Relationship[], kindLabels: Record<ComponentKind, string>): LegendItem[] {
+function legendItems(components: readonly ArchComponent[], relationships: readonly Relationship[], labels: DiagramLabels): LegendItem[] {
   const present: ComponentKind[] = (Object.keys(KIND_COLORS) as ComponentKind[]).filter((kind) => components.some((c) => c.kind === kind));
-  const items: LegendItem[] = present.map((kind) => ({ label: kindLabels[kind], sample: "swatch", color: KIND_COLORS[kind] }));
-  if (relationships.some((r) => !r.async)) items.push({ label: "Synchronous", sample: "line", color: P.edge });
-  if (relationships.some((r) => r.async)) items.push({ label: "Asynchronous", sample: "dashed", color: P.edgeAsync });
+  const items: LegendItem[] = present.map((kind) => ({ label: labels.kinds[kind], sample: "swatch", color: KIND_COLORS[kind] }));
+  if (relationships.some((r) => !r.async)) items.push({ label: labels.synchronous, sample: "line", color: P.edge });
+  if (relationships.some((r) => r.async)) items.push({ label: labels.asynchronous, sample: "dashed", color: P.edgeAsync });
   return items;
 }
 
@@ -174,15 +187,15 @@ export function toDiagramSvg(
   components: readonly ArchComponent[],
   relationships: readonly Relationship[],
   options: DiagramSvgOptions = {},
-  /** Component-kind names, so the legend can be translated. */
-  kindLabels: Record<ComponentKind, string> = { client: "Client", gateway: "Gateway", service: "Service", database: "Database", cache: "Cache", queue: "Message queue", external: "External service" },
+  /** The words in the key, so an export follows the interface language. */
+  labels: DiagramLabels = DEFAULT_DIAGRAM_LABELS,
 ): string {
   const { title, subtitle, footer, legend = true, emptyMessage = "This architecture has no components yet." } = options;
   const geometry = computeGeometry(components, relationships);
   const componentById = new Map(components.map((component) => [component.id, component]));
 
   const headerHeight = title ? 14 + TITLE_SIZE + (subtitle ? SUBTITLE_SIZE + 6 : 0) : 0;
-  const items = legend ? legendItems(components, relationships, kindLabels) : [];
+  const items = legend ? legendItems(components, relationships, labels) : [];
   const legendRows = layoutLegend(items, Math.max(260, geometry.width - geometry.padding * 2));
   const legendHeight = legendRows.length > 0 ? legendRows.length * LEGEND_ROW_H + 8 : 0;
   const footerHeight = footer ? FOOTER_SIZE + 12 : 0;
