@@ -6,6 +6,7 @@ import "@xyflow/react/dist/style.css";
 import type { ArchComponent, Relationship } from "@/domain/types";
 import { computeLayout, NODE_HEIGHT, NODE_WIDTH } from "@/services/diagramLayout";
 import { KIND_COLORS } from "@/services/diagramPalette";
+import { useT } from "@/i18n/I18nProvider";
 import { ArchEdge, type ArchEdgeType } from "./ArchEdge";
 import { ArchNode, type ArchNodeType } from "./ArchNode";
 
@@ -26,6 +27,7 @@ const nodeTypes = { arch: ArchNode };
 const edgeTypes = { arch: ArchEdge };
 
 export function DiagramCanvas({ components, relationships, selection, onSelect, activeEdgeIds, runId, stepMs, simulating }: Props) {
+  const t = useT();
   // Layout depends only on the graph structure, never on selection or animation state.
   const positions = useMemo(() => computeLayout(components, relationships), [components, relationships]);
 
@@ -94,7 +96,7 @@ export function DiagramCanvas({ components, relationships, selection, onSelect, 
       onEdgeClick={(_, edge) => onSelect({ type: "relationship", id: edge.id })}
       onPaneClick={() => onSelect(null)}
       attributionPosition="top-right"
-      aria-label="Architecture diagram. Click a component or connection to inspect it."
+      aria-label={t("architecture.diagramLabel")}
     >
       {/* The dot colour follows the theme through CSS (see _app.scss): a hardcoded prop could not. */}
       <Background gap={22} />

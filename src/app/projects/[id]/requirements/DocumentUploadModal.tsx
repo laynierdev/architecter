@@ -9,6 +9,7 @@ import type { SourceDocument } from "@/domain/types";
 import { DocumentError, extractDocument, type ExtractionResult } from "@/services/documentExtraction";
 import { FormError } from "@/components/ui/Fields";
 import { Modal } from "@/components/ui/Modal";
+import { useLocale, useT } from "@/i18n/I18nProvider";
 import { useProject } from "@/state/ProjectContext";
 import { getDocumentStore } from "@/state/store";
 
@@ -32,6 +33,8 @@ interface Props {
  * through their own review step.
  */
 export function DocumentUploadModal({ onClose, onAttached }: Props) {
+  const t = useT();
+  const locale = useLocale();
   const { project, run } = useProject();
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<"pick" | "reading" | "review">("pick");
@@ -52,13 +55,13 @@ export function DocumentUploadModal({ onClose, onAttached }: Props) {
       const result = await extractDocument({ name: file.name, size: file.size, bytes });
       if (project.documents.some((d) => d.sha256 === result.sha256)) {
         setPhase("pick");
-        return setError("This document is already attached to the project.");
+        return setError(t("upload.duplicate"));
       }
       setDraft({ name: file.name, size: file.size, type: file.type || "application/octet-stream", bytes, result });
       setPhase("review");
     } catch (e) {
       setPhase("pick");
-      setError(e instanceof DocumentError ? e.message : "The file could not be read.");
+      setError(e instanceof DocumentError ? e.message : t("upload.unreadable"));
     }
   };
 
@@ -102,33 +105,33 @@ export function DocumentUploadModal({ onClose, onAttached }: Props) {
   const text = draft?.result.text ?? "";
 
   return (
-    <Modal title="Add a requirements document" onClose={onClose} size="lg">
+    <Modal title={t("upload.title")} onClose={onClose} size="lg">
       <FormError message={error} />
 
       {phase !== "review" && (
         <>
           <p>
-            Upload a document that describes what you want to build. Supported: <strong>.txt, .md, .pdf, .docx</strong> (PDF and Word up to 5 MB, text up to 1 MB).
+            {t("upload.intro")} <strong>{t("upload.formats")}</strong> {t("upload.limits")}
           </p>
-          <p className="fs-xs text-muted-ar">The file is read in your browser and is not sent to any server. Scanned PDFs (images) are not supported.</p>
+          <p className="fs-xs text-muted-ar">{t("upload.privacy")}</p>
           {full ? (
-            <div className="alert alert-warning">A project can have at most {MAX_DOCUMENTS_PER_PROJECT} documents. Remove one first.</div>
+            <div className="alert alert-warning">{t("upload.full", { max: MAX_DOCUMENTS_PER_PROJECT })}</div>
           ) : (
             <div className="mb-3">
               <label htmlFor="doc-file" className="form-label fw-semibold">
-                Choose a file
+                {t("upload.chooseFile")}
               </label>
               <input id="doc-file" ref={input} type="file" accept={ACCEPTED_EXTENSIONS} className="form-control" disabled={phase === "reading"} onChange={(e) => void readFile(e.target.files?.[0])} />
             </div>
           )}
           {phase === "reading" && (
             <p role="status" className="text-muted-ar">
-              Reading the document…
+              {t("upload.reading")}
             </p>
           )}
           <div className="d-flex justify-content-end">
             <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
         </>
@@ -138,7 +141,7 @@ export function DocumentUploadModal({ onClose, onAttached }: Props) {
         <>
           <p className="mb-1">
             <i className="bi bi-file-earmark-text me-1" aria-hidden="true" />
-            <strong>{draft.name}</strong> <span className="text-muted-ar">· {draft.result.kind.toUpperCase()} · {formatBytes(draft.size)} · {draft.result.totalChars.toLocaleString("en-US")} characters of text</span>
+            <strong>{draft.name}</strong> <span className="text-muted-ar">{t("upload.draftMeta", { kind: draft.result.kind.toUpperCase(), size: formatBytes(draft.size), chars: draft.result.totalChars.toLocaleString(locale) })}</span>
           </p>
           {draft.result.warnings.map((w) => (
             <div key={w} className="alert alert-warning py-2 fs-xs mb-2" role="status">
@@ -147,27 +150,27 @@ export function DocumentUploadModal({ onClose, onAttached }: Props) {
           ))}
           {text.length > MAX_ANALYSIS_TEXT_CHARS && (
             <div className="alert alert-warning py-2 fs-xs mb-2" role="status">
-              The analysis reads at most {MAX_ANALYSIS_TEXT_CHARS.toLocaleString("en-US")} characters, so only the beginning of this document will be analyzed. The whole text stays attached to the project.
+              {t("upload.analysisLimit", { max: MAX_ANALYSIS_TEXT_CHARS.toLocaleString(locale) })}
             </div>
           )}
 
-          <p className="fw-semibold mb-1">Extracted text</p>
-          <pre className="ar-card ar-card-body fs-xs" style={{ maxHeight: 260, overflow: "auto", whiteSpace: "pre-wrap" }} tabIndex={0} aria-label="Extracted text preview">
-            {text.length > 4000 ? `${text.slice(0, 4000)}\n\n… (${(text.length - 4000).toLocaleString("en-US")} more characters)` : text}
+          <p className="fw-semibold mb-1">{t("upload.extractedText")}</p>
+          <pre className="ar-card ar-card-body fs-xs" style={{ maxHeight: 260, overflow: "auto", whiteSpace: "pre-wrap" }} tabIndex={0} aria-label={t("upload.previewLabel")}>
+            {text.length > 4000 ? `${text.slice(0, 4000)}\n\n${t("upload.moreCharacters", { count: (text.length - 4000).toLocaleString(locale) })}` : text}
           </pre>
           <p className="fs-xs text-muted-ar">
-            Check that this is what your document says. The original file is kept as it is. Nothing is added to your requirements until you review the analysis and accept it.
+            {t("upload.checkText")}
           </p>
 
           <div className="d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => { setDraft(null); setPhase("pick"); if (input.current) input.current.value = ""; }}>
-              Choose another file
+              {t("upload.chooseAnother")}
             </button>
             <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => void attach(false)}>
-              Attach only
+              {t("upload.attachOnly")}
             </button>
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void attach(true)}>
-              <i className="bi bi-stars me-1" aria-hidden="true" />Attach and analyze
+              <i className="bi bi-stars me-1" aria-hidden="true" />{t("upload.attachAndAnalyze")}
             </button>
           </div>
         </>

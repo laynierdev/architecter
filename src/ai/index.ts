@@ -3,6 +3,7 @@ import { ApiAIProvider } from "./clientProvider";
 export type { AIProvider } from "./provider";
 export { AIResponseError } from "./errors";
 export { suggestedQuestions } from "./mockProvider";
+export type { SuggestedQuestion } from "./mockProvider";
 export type { AIMode } from "./clientProvider";
 
 /**

@@ -1,7 +1,8 @@
 import { DomainError } from "@/domain/common";
 import { AIServiceError, AIUserError, type AIErrorCode } from "../errors";
+import { DEFAULT_PROMPT_LANGUAGE, type PromptLanguage } from "../llm/prompts";
 import { classifyError } from "../llm/resilience";
-import { isTaskName, MAX_BODY_BYTES, TASKS } from "../tasks";
+import { isTaskName, LANGUAGE_HEADER, MAX_BODY_BYTES, TASKS } from "../tasks";
 import type { AIGuard } from "./guard";
 import type { AIService } from "./service";
 
@@ -16,6 +17,12 @@ const STATUS_BY_CODE: Record<AIErrorCode, number> = {
   invalid_response: 502,
   unknown: 500,
 };
+
+/** Anything unknown falls back to English: a header is untrusted input. Exported for tests. */
+export function requestedLanguage(request: Request): PromptLanguage {
+  const value = request.headers.get(LANGUAGE_HEADER)?.trim().toLowerCase();
+  return value === "spanish" ? "Spanish" : DEFAULT_PROMPT_LANGUAGE;
+}
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const failure = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, status);
@@ -58,7 +65,10 @@ export async function handleAiRequest(taskName: string, request: Request, servic
 
   try {
     // The task registry is heterogeneous, so the input type is erased here; each task validated its own input above.
-    const { data, meta } = await service.execute((provider) => (task.run as (p: typeof provider, i: unknown) => Promise<unknown>)(provider, parsed.data), decision.kind === "mock" ? { forceMock: decision.reason } : {});
+    const { data, meta } = await service.execute((provider) => (task.run as (p: typeof provider, i: unknown) => Promise<unknown>)(provider, parsed.data), {
+      language: requestedLanguage(request),
+      ...(decision.kind === "mock" ? { forceMock: decision.reason } : {}),
+    });
     return json({ ok: true, data, meta });
   } catch (e) {
     if (e instanceof AIUserError || e instanceof DomainError) return failure(422, "no_result", e.message);

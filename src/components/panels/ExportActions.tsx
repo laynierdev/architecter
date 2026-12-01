@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { adrsToMarkdown, exportProjectJson, toMarkdown, toMermaid } from "@/domain/exchange";
+import type { ComponentKind } from "@/domain/types";
 import { ShareModal } from "@/components/projects/ShareModal";
 import { RecordFlowModal } from "./RecordFlowModal";
 import { Modal } from "@/components/ui/Modal";
@@ -10,6 +11,8 @@ import { downloadBlob, downloadText, slug } from "@/components/ui/download";
 import { useAction } from "@/components/ui/useAction";
 import { svgToPngBlob } from "@/services/diagramRaster";
 import { toDiagramSvg } from "@/services/diagramSvg";
+import { useT } from "@/i18n/I18nProvider";
+import { KIND_LABELS } from "@/services/kindMeta";
 import { useProject } from "@/state/ProjectContext";
 
 /**
@@ -32,6 +35,7 @@ interface ExportAction {
 const CREDIT = "Made with Architecter · github.com/laynierdev/architecter";
 
 export function ExportActions() {
+  const t = useT();
   const { project } = useProject();
   const { busy, error, run } = useAction();
   const [sharing, setSharing] = useState(false);
@@ -39,56 +43,59 @@ export function ExportActions() {
   const base = slug(project.name);
   const noComponents = project.components.length === 0;
 
+  // The key in an exported diagram is written in the language the interface is in.
+  const kindLabels = Object.fromEntries(Object.entries(KIND_LABELS).map(([kind, key]) => [kind, t(key)])) as Record<ComponentKind, string>;
   const diagramSvg = () =>
-    toDiagramSvg(project.components, project.relationships, {
-      title: project.name,
-      subtitle: project.tagline || project.architectureStyle,
-      footer: CREDIT,
-    });
+    toDiagramSvg(
+      project.components,
+      project.relationships,
+      { title: project.name, subtitle: project.tagline || project.architectureStyle, footer: CREDIT },
+      kindLabels,
+    );
 
   const actions: ExportAction[] = [
     {
       id: "png",
-      label: "Diagram as PNG",
-      hint: "An image for slides and documents, at twice the screen resolution.",
+      label: t("export.pngLabel"),
+      hint: t("export.pngHint"),
       icon: "bi-file-earmark-image",
       disabled: noComponents,
       run: () => run(async () => downloadBlob(`${base}.png`, await svgToPngBlob(diagramSvg()))),
     },
     {
       id: "svg",
-      label: "Diagram as SVG",
-      hint: "Vector, so it stays sharp at any size and can be edited elsewhere.",
+      label: t("export.svgLabel"),
+      hint: t("export.svgHint"),
       icon: "bi-filetype-svg",
       disabled: noComponents,
       run: () => downloadText(`${base}.svg`, diagramSvg(), "image/svg+xml"),
     },
     {
       id: "json",
-      label: "JSON backup",
-      hint: "The whole project, ready to import again here.",
+      label: t("export.jsonLabel"),
+      hint: t("export.jsonHint"),
       icon: "bi-file-earmark-code",
       run: () => downloadText(`${base}.architecter.json`, exportProjectJson(project), "application/json"),
     },
     {
       id: "markdown",
-      label: "Markdown documentation",
-      hint: "Requirements, components, decisions and risks as text.",
+      label: t("export.markdownLabel"),
+      hint: t("export.markdownHint"),
       icon: "bi-markdown",
       run: () => downloadText(`${base}.md`, toMarkdown(project), "text/markdown"),
     },
     {
       id: "adrs",
-      label: "Decision records (ADRs)",
-      hint: "Only the decisions, one section each.",
+      label: t("export.adrsLabel"),
+      hint: t("export.adrsHint"),
       icon: "bi-journal-text",
       disabled: project.adrs.length === 0,
       run: () => downloadText(`${base}-adrs.md`, adrsToMarkdown(project), "text/markdown"),
     },
     {
       id: "mermaid",
-      label: "Mermaid diagram",
-      hint: "Diagram source for a README or a wiki.",
+      label: t("export.mermaidLabel"),
+      hint: t("export.mermaidHint"),
       icon: "bi-diagram-3",
       disabled: noComponents,
       run: () => downloadText(`${base}.mmd`, toMermaid(project), "text/plain"),
@@ -102,8 +109,8 @@ export function ExportActions() {
           <button type="button" className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start" onClick={() => setSharing(true)}>
             <i className="bi bi-share mt-1" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="d-block fw-semibold">Share a read-only link</span>
-              <span className="d-block fs-xs text-muted-ar">The project travels inside the link. Nothing is uploaded.</span>
+              <span className="d-block fw-semibold">{t("export.shareLabel")}</span>
+              <span className="d-block fs-xs text-muted-ar">{t("export.shareHint")}</span>
             </span>
           </button>
         </div>
@@ -116,8 +123,8 @@ export function ExportActions() {
           >
             <i className="bi bi-record-circle mt-1" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="d-block fw-semibold">Record the flow</span>
-              <span className="d-block fs-xs text-muted-ar">A video of a flow playing step by step, for a demo or a slide.</span>
+              <span className="d-block fw-semibold">{t("export.recordLabel")}</span>
+              <span className="d-block fs-xs text-muted-ar">{t("export.recordHint")}</span>
             </span>
           </button>
         </div>
@@ -125,8 +132,8 @@ export function ExportActions() {
           <Link href={`/projects/${project.id}/print`} className="btn btn-outline-secondary w-100 h-100 text-start d-flex gap-2 align-items-start">
             <i className="bi bi-printer mt-1" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="d-block fw-semibold">Printable document</span>
-              <span className="d-block fs-xs text-muted-ar">The whole project on one page, ready to print or save as PDF.</span>
+              <span className="d-block fw-semibold">{t("export.printLabel")}</span>
+              <span className="d-block fs-xs text-muted-ar">{t("export.printHint")}</span>
             </span>
           </Link>
         </div>
@@ -149,7 +156,7 @@ export function ExportActions() {
       </div>
       {busy && (
         <p className="fs-xs text-muted-ar mt-2 mb-0" role="status">
-          Preparing the file…
+          {t("export.preparing")}
         </p>
       )}
       {error && (
@@ -165,8 +172,9 @@ export function ExportActions() {
 
 /** The same actions in a dialog, for the architecture workspace toolbar. */
 export function ExportModal({ onClose }: { onClose: () => void }) {
+  const t = useT();
   return (
-    <Modal title="Export and share" onClose={onClose} size="lg">
+    <Modal title={t("export.dialogTitle")} onClose={onClose} size="lg">
       <ExportActions />
     </Modal>
   );

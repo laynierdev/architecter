@@ -9,26 +9,29 @@ import { cleanLines, Field, FormError, LinesField } from "@/components/ui/Fields
 import { useAction } from "@/components/ui/useAction";
 import type { AlternativeDraft } from "@/domain/types";
 import { Modal } from "@/components/ui/Modal";
+import { useT, type Translate } from "@/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n/messages";
 import { useProject } from "@/state/ProjectContext";
 
-const LABELS: Record<CriterionId, { label: string; hint: string }> = {
-  complexity: { label: "Simplicity", hint: "Higher = easier to build and reason about" },
-  scalability: { label: "Scalability", hint: "Ability to grow with load" },
-  reliability: { label: "Reliability", hint: "Fault isolation and recoverability" },
-  operations: { label: "Operational ease", hint: "Higher = less operational overhead" },
-  cost: { label: "Cost efficiency", hint: "Higher = cheaper to run" },
-  fit: { label: "Fit for requirements", hint: "Match with the stated requirements" },
+const LABELS: Record<CriterionId, { label: MessageKey; hint: MessageKey }> = {
+  complexity: { label: "criterion.complexity", hint: "criterion.complexityHint" },
+  scalability: { label: "criterion.scalability", hint: "criterion.scalabilityHint" },
+  reliability: { label: "criterion.reliability", hint: "criterion.reliabilityHint" },
+  operations: { label: "criterion.operations", hint: "criterion.operationsHint" },
+  cost: { label: "criterion.cost", hint: "criterion.costHint" },
+  fit: { label: "criterion.fit", hint: "criterion.fitHint" },
 };
 
-function Dots({ value }: { value: number }) {
+function Dots({ value, t }: { value: number; t: Translate }) {
   return (
-    <span className="rating-dots" role="img" aria-label={`${value} out of 5`}>
+    <span className="rating-dots" role="img" aria-label={t("compare.outOfFive", { value })}>
       {[1, 2, 3, 4, 5].map((n) => <span key={n} className={n <= value ? "on" : ""} />)}
     </span>
   );
 }
 
 function AlternativeForm({ initial, onClose }: { initial?: Alternative; onClose: () => void }) {
+  const t = useT();
   const { run } = useProject();
   const [name, setName] = useState(initial?.name ?? "");
   const [summary, setSummary] = useState(initial?.summary ?? "");
@@ -50,36 +53,36 @@ function AlternativeForm({ initial, onClose }: { initial?: Alternative; onClose:
   };
 
   return (
-    <Modal title={initial ? `Edit ${initial.name}` : "Add alternative"} onClose={onClose} size="lg">
+    <Modal title={initial ? t("compare.editAlternative", { name: initial.name }) : t("compare.addAlternative")} onClose={onClose} size="lg">
       <form onSubmit={submit}>
         <FormError message={error} />
-        <Field label="Name" value={name} onChange={setName} required />
-        <Field label="Summary" textarea value={summary} onChange={setSummary} />
+        <Field label={t("compare.name")} value={name} onChange={setName} required />
+        <Field label={t("compare.summary")} textarea value={summary} onChange={setSummary} />
         <fieldset className="mb-3">
-          <legend className="form-label fw-semibold fs-6">Ratings (1 = poor, 5 = excellent)</legend>
+          <legend className="form-label fw-semibold fs-6">{t("compare.ratingsLegend")}</legend>
           <div className="row g-2">
             {CRITERIA.map((c) => (
               <div className="col-6 col-md-4" key={c}>
-                <label htmlFor={`rate-${c}`} className="form-label fs-xs mb-1">{LABELS[c].label}: {ratings[c]}</label>
+                <label htmlFor={`rate-${c}`} className="form-label fs-xs mb-1">{t("compare.ratingLabel", { label: t(LABELS[c].label), value: ratings[c] })}</label>
                 <input id={`rate-${c}`} type="range" min={1} max={5} className="form-range" value={ratings[c]} onChange={(e) => setRatings((r) => ({ ...r, [c]: Number(e.target.value) }))} />
               </div>
             ))}
           </div>
         </fieldset>
         <div className="row">
-          <div className="col-md-6"><LinesField label="Advantages" value={pros} onChange={setPros} /></div>
-          <div className="col-md-6"><LinesField label="Disadvantages" value={cons} onChange={setCons} /></div>
-          <div className="col-md-6"><Field label="Cost estimate" value={costEstimate} onChange={setCostEstimate} placeholder="e.g. Roughly $500–900 / month" /></div>
-          <div className="col-md-6"><Field label="Cost assumptions" value={costAssumptions} onChange={setCostAssumptions} help="Cost figures are estimates. State what they assume." /></div>
+          <div className="col-md-6"><LinesField label={t("compare.advantages")} value={pros} onChange={setPros} /></div>
+          <div className="col-md-6"><LinesField label={t("compare.disadvantages")} value={cons} onChange={setCons} /></div>
+          <div className="col-md-6"><Field label={t("compare.costEstimate")} value={costEstimate} onChange={setCostEstimate} placeholder={t("compare.costPlaceholder")} /></div>
+          <div className="col-md-6"><Field label={t("compare.costAssumptions")} value={costAssumptions} onChange={setCostAssumptions} help={t("compare.costAssumptionsHelp")} /></div>
         </div>
-        <Field label="Suitability for the requirements" textarea value={fitVerdict} onChange={setFitVerdict} />
+        <Field label={t("compare.suitability")} textarea value={fitVerdict} onChange={setFitVerdict} />
         <div className="form-check mb-3">
           <input id="alt-current" type="checkbox" className="form-check-input" checked={isCurrent} onChange={(e) => setCurrent(e.target.checked)} />
-          <label htmlFor="alt-current" className="form-check-label">This is the current architecture proposal</label>
+          <label htmlFor="alt-current" className="form-check-label">{t("compare.isCurrent")}</label>
         </div>
         <div className="d-flex gap-2 justify-content-end">
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary">{initial ? "Save changes" : "Add alternative"}</button>
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t("common.cancel")}</button>
+          <button type="submit" className="btn btn-primary">{initial ? t("modals.saveChanges") : t("compare.addAlternative")}</button>
         </div>
       </form>
     </Modal>
@@ -87,6 +90,7 @@ function AlternativeForm({ initial, onClose }: { initial?: Alternative; onClose:
 }
 
 function SuggestionsReview({ drafts, onClose }: { drafts: AlternativeDraft[]; onClose: () => void }) {
+  const t = useT();
   const { project, run } = useProject();
   const known = new Set(project.alternatives.map((a) => a.name.trim().toLowerCase()));
   const fresh = drafts.filter((d) => !known.has(d.name.trim().toLowerCase()));
@@ -110,12 +114,12 @@ function SuggestionsReview({ drafts, onClose }: { drafts: AlternativeDraft[]; on
   };
 
   return (
-    <Modal title="Suggested alternatives" onClose={onClose} size="lg">
-      <AiNotice what="comparison" />
-      <p className="fs-xs text-muted-ar">Ratings and costs are rough estimates meant to start a discussion. Edit them after adding.</p>
+    <Modal title={t("compare.suggestedTitle")} onClose={onClose} size="lg">
+      <AiNotice what="ai.whatSuggestions" />
+      <p className="fs-xs text-muted-ar">{t("compare.suggestedHint")}</p>
       <FormError message={error} />
       {fresh.length === 0 ? (
-        <p className="text-muted-ar">Nothing new to suggest: these options are already in your comparison.</p>
+        <p className="text-muted-ar">{t("compare.nothingNew")}</p>
       ) : (
         <ul className="list-group mb-3">
           {fresh.map((d, i) => (
@@ -126,9 +130,7 @@ function SuggestionsReview({ drafts, onClose }: { drafts: AlternativeDraft[]; on
                 <span className="fs-xs text-muted-ar d-block">{d.summary}</span>
                 <span className="fs-xs d-block mt-1">{d.fitVerdict}</span>
                 {d.costEstimate && (
-                  <span className="fs-xs d-block text-muted-ar">
-                    {d.costEstimate} (estimate). {d.costAssumptions}
-                  </span>
+                  <span className="fs-xs d-block text-muted-ar">{t("compare.draftCost", { cost: d.costEstimate, assumptions: d.costAssumptions })}</span>
                 )}
               </label>
             </li>
@@ -136,9 +138,9 @@ function SuggestionsReview({ drafts, onClose }: { drafts: AlternativeDraft[]; on
         </ul>
       )}
       <div className="d-flex gap-2 justify-content-end">
-        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Close</button>
+        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t("risks.close")}</button>
         <button type="button" className="btn btn-primary" disabled={selected.size === 0 || fresh.length === 0} onClick={add}>
-          Add {selected.size} selected
+          {t("risks.addSelected", { count: selected.size })}
         </button>
       </div>
     </Modal>
@@ -146,6 +148,7 @@ function SuggestionsReview({ drafts, onClose }: { drafts: AlternativeDraft[]; on
 }
 
 export function CompareView() {
+  const t = useT();
   const { project, run, ai } = useProject();
   const { alternatives } = project;
   const [drafts, setDrafts] = useState<AlternativeDraft[] | null>(null);
@@ -173,11 +176,11 @@ export function CompareView() {
         }}
       >
         <i className="bi bi-stars me-1" aria-hidden="true" />
-        {suggest.busy ? "Thinking…" : "Suggest alternatives"}
-        {ai.isMock && <span className="badge text-bg-warning ms-1">mock</span>}
+        {suggest.busy ? t("common.thinking") : t("compare.suggest")}
+        {ai.isMock && <span className="badge text-bg-warning ms-1">{t("common.mock")}</span>}
       </button>
       <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
-        <i className="bi bi-plus-lg me-1" aria-hidden="true" />Add alternative
+        <i className="bi bi-plus-lg me-1" aria-hidden="true" />{t("compare.addAlternative")}
       </button>
     </span>
   );
@@ -192,8 +195,8 @@ export function CompareView() {
     return (
       <div className="ar-card ar-card-body text-center py-5">
         <i className="bi bi-columns-gap fs-1 text-muted-ar" aria-hidden="true" />
-        <h2 className="h5 mt-2">No alternatives recorded</h2>
-        <p className="text-muted-ar">Document the options you are considering (for example monolith vs. services) to compare their trade-offs.</p>
+        <h2 className="h5 mt-2">{t("compare.emptyTitle")}</h2>
+        <p className="text-muted-ar">{t("compare.emptyBody")}</p>
         <div>{addButton}</div>
         {suggestionError}
         {suggestionsModal}
@@ -210,36 +213,36 @@ export function CompareView() {
       <div className="d-flex justify-content-end">{addButton}</div>
       {suggestionError}
 
-      <section className="ar-card" aria-label="Importance of each criterion">
+      <section className="ar-card" aria-label={t("compare.weightsLabel")}>
         <div className="ar-card-header">
-          <h2 className="h6 mb-0">What matters most to you?</h2>
-          <button type="button" className="btn btn-sm btn-link" onClick={() => setWeights(DEFAULT_WEIGHTS)}>Reset</button>
+          <h2 className="h6 mb-0">{t("compare.weightsTitle")}</h2>
+          <button type="button" className="btn btn-sm btn-link" onClick={() => setWeights(DEFAULT_WEIGHTS)}>{t("compare.reset")}</button>
         </div>
         <div className="ar-card-body">
           <div className="row g-3">
             {CRITERIA.map((c) => (
               <div className="col-6 col-lg-4" key={c}>
-                <label htmlFor={`w-${c}`} className="form-label fs-xs mb-1">{LABELS[c].label}: weight {weights[c]}</label>
+                <label htmlFor={`w-${c}`} className="form-label fs-xs mb-1">{t("compare.weightLabel", { label: t(LABELS[c].label), value: weights[c] })}</label>
                 <input id={`w-${c}`} type="range" min={0} max={5} className="form-range" value={weights[c]} onChange={(e) => setWeights((w) => ({ ...w, [c]: Number(e.target.value) }))} />
               </div>
             ))}
           </div>
           {allZero ? (
-            <div className="alert alert-warning mb-0 mt-2" role="alert">Give at least one criterion a weight above zero.</div>
+            <div className="alert alert-warning mb-0 mt-2" role="alert">{t("compare.allZero")}</div>
           ) : (
-            <p className="fs-xs text-muted-ar mb-0">Overall scores below are weighted averages of qualitative ratings (1–5). They guide a discussion; they are not measurements.</p>
+            <p className="fs-xs text-muted-ar mb-0">{t("compare.scoresHint")}</p>
           )}
         </div>
       </section>
 
       {ranking.length > 0 && (
-        <section className="ar-card" aria-label="Ranking">
-          <div className="ar-card-header"><h2 className="h6 mb-0">Ranking for your priorities</h2></div>
+        <section className="ar-card" aria-label={t("compare.rankingLabel")}>
+          <div className="ar-card-header"><h2 className="h6 mb-0">{t("compare.rankingTitle")}</h2></div>
           <ol className="list-group list-group-flush list-group-numbered">
             {ranking.map((r) => (
               <li key={r.alternative.id} className="list-group-item d-flex gap-2 align-items-baseline">
-                <span>{r.alternative.name}{r.alternative.isCurrent && <span className="status-badge status-proposed ms-2">Current proposal</span>}</span>
-                <strong className="ms-auto">{r.score} / 5</strong>
+                <span>{r.alternative.name}{r.alternative.isCurrent && <span className="status-badge status-proposed ms-2">{t("compare.currentProposal")}</span>}</span>
+                <strong className="ms-auto">{t("compare.scoreOutOf", { score: r.score })}</strong>
               </li>
             ))}
           </ol>
@@ -249,7 +252,7 @@ export function CompareView() {
       {a && b && (
         <>
           <div className="row g-3">
-            {[{ label: "Alternative A", value: aId, set: setAId, id: "alt-a" }, { label: "Alternative B", value: bId, set: setBId, id: "alt-b" }].map((s) => (
+            {[{ label: t("compare.alternativeA"), value: aId, set: setAId, id: "alt-a" }, { label: t("compare.alternativeB"), value: bId, set: setBId, id: "alt-b" }].map((s) => (
               <div className="col-12 col-md-6" key={s.id}>
                 <label htmlFor={s.id} className="form-label fw-semibold">{s.label}</label>
                 <select id={s.id} className="form-select" value={s.value} onChange={(e) => s.set(e.target.value)}>
@@ -259,25 +262,25 @@ export function CompareView() {
             ))}
           </div>
 
-          {aId === bId && <div className="alert alert-warning mb-0" role="status">You selected the same alternative twice. Choose a different one to compare.</div>}
+          {aId === bId && <div className="alert alert-warning mb-0" role="status">{t("compare.sameTwice")}</div>}
 
-          <section className="ar-card" aria-label="Ratings comparison">
+          <section className="ar-card" aria-label={t("compare.ratingsLabel")}>
             <div className="table-responsive">
               <table className="table align-middle mb-0">
                 <thead>
-                  <tr><th scope="col">Criterion</th><th scope="col">{a.name}</th><th scope="col">{b.name}</th></tr>
+                  <tr><th scope="col">{t("compare.criterion")}</th><th scope="col">{a.name}</th><th scope="col">{b.name}</th></tr>
                 </thead>
                 <tbody>
                   {(result?.rows ?? CRITERIA.map((c) => ({ criterion: c, a: a.ratings[c], b: b.ratings[c], winner: "tie" as const }))).map((row) => (
                     <tr key={row.criterion}>
-                      <th scope="row" className="fw-normal">{LABELS[row.criterion].label}<div className="fs-xs text-muted-ar">{LABELS[row.criterion].hint}</div></th>
-                      <td><Dots value={row.a} />{row.winner === "a" && <span className="ms-2 fs-xs text-success">better</span>}</td>
-                      <td><Dots value={row.b} />{row.winner === "b" && <span className="ms-2 fs-xs text-success">better</span>}</td>
+                      <th scope="row" className="fw-normal">{t(LABELS[row.criterion].label)}<div className="fs-xs text-muted-ar">{t(LABELS[row.criterion].hint)}</div></th>
+                      <td><Dots value={row.a} t={t} />{row.winner === "a" && <span className="ms-2 fs-xs text-success">{t("compare.better")}</span>}</td>
+                      <td><Dots value={row.b} t={t} />{row.winner === "b" && <span className="ms-2 fs-xs text-success">{t("compare.better")}</span>}</td>
                     </tr>
                   ))}
                   {result && (
                     <tr className="table-light">
-                      <th scope="row">Weighted score</th>
+                      <th scope="row">{t("compare.weightedScore")}</th>
                       <td><strong>{result.scoreA}</strong></td>
                       <td><strong>{result.scoreB}</strong></td>
                     </tr>
@@ -294,25 +297,25 @@ export function CompareView() {
                   <div className="ar-card-header">
                     <h2 className="h6 mb-0">{alt.name}</h2>
                     <span className="d-flex gap-2 align-items-center">
-                      {alt.isCurrent && <span className="status-badge status-proposed">Current proposal</span>}
-                      <button type="button" className="btn btn-sm btn-link p-0" aria-label={`Edit ${alt.name}`} onClick={() => setForm({ initial: alt })}><i className="bi bi-pencil" aria-hidden="true" /></button>
-                      <button type="button" className="btn btn-sm btn-link text-danger p-0" aria-label={`Delete ${alt.name}`} onClick={() => run((p) => removeAlternative(p, alt.id))}><i className="bi bi-trash" aria-hidden="true" /></button>
+                      {alt.isCurrent && <span className="status-badge status-proposed">{t("compare.currentProposal")}</span>}
+                      <button type="button" className="btn btn-sm btn-link p-0" aria-label={t("compare.edit", { name: alt.name })} onClick={() => setForm({ initial: alt })}><i className="bi bi-pencil" aria-hidden="true" /></button>
+                      <button type="button" className="btn btn-sm btn-link text-danger p-0" aria-label={t("compare.delete", { name: alt.name })} onClick={() => run((p) => removeAlternative(p, alt.id))}><i className="bi bi-trash" aria-hidden="true" /></button>
                     </span>
                   </div>
                   <div className="ar-card-body">
                     <p>{alt.summary}</p>
-                    <h3 className="h6 text-success"><i className="bi bi-plus-circle me-1" aria-hidden="true" />Advantages</h3>
+                    <h3 className="h6 text-success"><i className="bi bi-plus-circle me-1" aria-hidden="true" />{t("compare.advantages")}</h3>
                     <ul className="ps-3">{alt.pros.map((p) => <li key={p}>{p}</li>)}</ul>
-                    <h3 className="h6 text-danger"><i className="bi bi-dash-circle me-1" aria-hidden="true" />Disadvantages</h3>
+                    <h3 className="h6 text-danger"><i className="bi bi-dash-circle me-1" aria-hidden="true" />{t("compare.disadvantages")}</h3>
                     <ul className="ps-3">{alt.cons.map((p) => <li key={p}>{p}</li>)}</ul>
                     {alt.costEstimate && (
                       <div className="ar-card ar-card-body bg-light mb-3">
-                        <div className="fw-semibold">{alt.costEstimate} <span className="badge text-bg-warning ms-1">Estimate</span></div>
-                        <div className="fs-xs text-muted-ar">{alt.costAssumptions || "No assumptions recorded."}</div>
+                        <div className="fw-semibold">{alt.costEstimate} <span className="badge text-bg-warning ms-1">{t("compare.estimate")}</span></div>
+                        <div className="fs-xs text-muted-ar">{alt.costAssumptions || t("compare.noAssumptions")}</div>
                       </div>
                     )}
-                    <h3 className="h6">Suitability</h3>
-                    <p className="mb-0">{alt.fitVerdict || "Not assessed."}</p>
+                    <h3 className="h6">{t("compare.suitabilityShort")}</h3>
+                    <p className="mb-0">{alt.fitVerdict || t("compare.notAssessed")}</p>
                   </div>
                 </section>
               </div>

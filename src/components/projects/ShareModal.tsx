@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { encodeSharePayload, omittedFromShare, shareUrl, SHARE_HARD_LIMIT, SHARE_SOFT_LIMIT } from "@/domain/sharing";
 import type { Project } from "@/domain/types";
 import { Modal } from "@/components/ui/Modal";
+import { useT } from "@/i18n/I18nProvider";
 
 /**
  * Builds a link that carries the whole project inside its fragment.
@@ -16,10 +17,17 @@ import { Modal } from "@/components/ui/Modal";
 type State = { status: "working" } | { status: "ready"; url: string } | { status: "failed"; message: string };
 
 export function ShareModal({ project, onClose }: { project: Project; onClose: () => void }) {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "working" });
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const omitted = omittedFromShare(project);
+  const omittedText =
+    omitted.length === 2
+      ? t("share.omittedBoth")
+      : omitted[0] === "snapshots"
+        ? t("share.omittedSnapshots")
+        : t("share.omittedDocuments");
 
   useEffect(() => {
     let cancelled = false;
@@ -28,13 +36,13 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
         const payload = await encodeSharePayload(project);
         if (!cancelled) setState({ status: "ready", url: shareUrl(window.location.origin, payload) });
       } catch {
-        if (!cancelled) setState({ status: "failed", message: "This project could not be packed into a link. Export a JSON backup instead." });
+        if (!cancelled) setState({ status: "failed", message: t("share.failed") });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [project]);
+  }, [project, t]);
 
   const copy = async () => {
     if (state.status !== "ready") return;
@@ -53,15 +61,15 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
   const longish = state.status === "ready" && state.url.length > SHARE_SOFT_LIMIT && !tooLong;
 
   return (
-    <Modal title="Share a read-only link" onClose={onClose}>
+    <Modal title={t("share.title")} onClose={onClose}>
       <p className="fs-xs text-muted-ar">
-        The whole project is packed into the link itself, after the <code>#</code>. Browsers never send that part to a server, so nothing is uploaded and there is no copy to delete later.{" "}
-        <strong>Anyone with the link can read the project</strong>, and a link already sent cannot be taken back.
+        {t("share.explanation")} <strong>{t("share.warning")}</strong>
+        {t("share.warningRest")}
       </p>
 
       {state.status === "working" && (
         <p aria-busy="true" role="status">
-          Packing the project…
+          {t("share.packing")}
         </p>
       )}
 
@@ -74,37 +82,35 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
       {state.status === "ready" && (
         <>
           <label htmlFor="share-url" className="form-label fw-semibold">
-            Link
+            {t("share.linkLabel")}
           </label>
           <div className="d-flex gap-2 mb-2">
             <input id="share-url" ref={inputRef} className="form-control font-monospace fs-xs" value={state.url} readOnly onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary text-nowrap" onClick={() => void copy()} disabled={tooLong}>
               <i className="bi bi-clipboard me-1" aria-hidden="true" />
-              Copy
+              {t("share.copy")}
             </button>
           </div>
           <p className="fs-xs text-muted-ar" role="status">
-            {copied ? "Copied to the clipboard. " : ""}
-            {state.url.length.toLocaleString()} characters.
+            {copied ? t("share.copied") : ""}
+            {t("share.length", { count: state.url.length.toLocaleString() })}
           </p>
 
           {longish && (
             <div className="alert alert-warning py-2 fs-xs" role="note">
-              This is a long link. Browsers handle it, but some chat apps and issue trackers cut long links in half. If it arrives broken, send a JSON backup instead.
+              {t("share.long")}
             </div>
           )}
           {tooLong && (
             <div className="alert alert-danger py-2 fs-xs" role="alert">
-              This project is too large to travel in a link. Export a JSON backup from this same dialog and send the file.
+              {t("share.tooLong")}
             </div>
           )}
         </>
       )}
 
       {omitted.length > 0 && (
-        <p className="fs-xs text-muted-ar mb-0">
-          Not included in the link: {omitted.join(" and ")}. Snapshots would make it far too long, and uploaded documents hold text you may not want to pass on. A JSON backup keeps the snapshots.
-        </p>
+        <p className="fs-xs text-muted-ar mb-0">{t("share.omitted", { items: omittedText })}</p>
       )}
     </Modal>
   );

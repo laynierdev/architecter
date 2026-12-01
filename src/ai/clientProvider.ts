@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Project } from "@/domain/types";
 import { MockAIProvider } from "./mockProvider";
 import type { AIProvider } from "./provider";
-import { TASKS, type TaskName } from "./tasks";
+import { LANGUAGE_HEADER, TASKS, type TaskName } from "./tasks";
+import { getLocale } from "@/i18n/locale";
 
 /** What the UI needs to show about the AI that produced the latest answer. */
 export interface AIMode {
@@ -84,7 +85,8 @@ export class ApiAIProvider implements AIProvider {
     try {
       const response = await this.fetchImpl(`/api/ai/${task}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // The reader's language, so a real model answers in it. The built-in mock is English only.
+        headers: { "Content-Type": "application/json", [LANGUAGE_HEADER]: getLocale() === "es" ? "Spanish" : "English" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

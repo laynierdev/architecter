@@ -23,10 +23,20 @@
   root.setAttribute("data-theme", theme);
   root.setAttribute("data-bs-theme", theme);
 
+  var locale = "";
   try {
     var storedLocale = window.localStorage.getItem("architecter:v1:locale");
-    if (storedLocale === "en" || storedLocale === "es") root.setAttribute("lang", storedLocale);
+    if (storedLocale === "en" || storedLocale === "es") locale = storedLocale;
   } catch {
-    // Same as above: the document keeps the language rendered on the server.
+    // Same as above: fall through to the browser's own languages.
   }
+  if (!locale) {
+    var languages = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+    for (var i = 0; i < languages.length && !locale; i++) {
+      var tag = String(languages[i] || "").toLowerCase();
+      if (tag === "es" || tag.indexOf("es-") === 0) locale = "es";
+      else if (tag === "en" || tag.indexOf("en-") === 0) locale = "en";
+    }
+  }
+  root.setAttribute("lang", locale || "en");
 })();

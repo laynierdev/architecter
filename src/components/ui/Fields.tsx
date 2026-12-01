@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useT } from "@/i18n/I18nProvider";
 import { scrollBehavior } from "./motion";
 
 interface FieldProps {
@@ -61,7 +62,8 @@ export function SelectField<T extends string>({ label, value, onChange, options 
 
 /** Edits a list of strings, one per line. */
 export function LinesField({ label, value, onChange, help }: { label: string; value: string[]; onChange: (v: string[]) => void; help?: string }) {
-  return <Field label={label} textarea rows={3} help={help ?? "One item per line."} value={value.join("\n")} onChange={(v) => onChange(v.split("\n"))} />;
+  const t = useT();
+  return <Field label={label} textarea rows={3} help={help ?? t("common.oneItemPerLine")} value={value.join("\n")} onChange={(v) => onChange(v.split("\n"))} />;
 }
 
 export const cleanLines = (lines: string[]): string[] => lines.map((l) => l.trim()).filter(Boolean);

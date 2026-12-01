@@ -5,6 +5,8 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "@/styles/globals.scss";
 import { TopBar } from "@/components/layout/TopBar";
+import { SkipLink } from "@/components/layout/SkipLink";
+import { I18nProvider } from "@/i18n/I18nProvider";
 
 const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", display: "swap" });
 
@@ -22,11 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Blocking, same-origin and tiny: it must run before the first paint to avoid a flash of
             the wrong theme. The Content Security Policy allows no inline script. */}
         <Script src="/theme.js" strategy="beforeInteractive" />
-        <a href="#main-content" className="skip-link">
-          Skip to content
-        </a>
-        <TopBar />
-        {children}
+        <I18nProvider>
+          <SkipLink />
+          <TopBar />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

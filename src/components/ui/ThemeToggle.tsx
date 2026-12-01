@@ -11,6 +11,8 @@ import {
   watchSystemTheme,
   type ThemePreference,
 } from "@/services/theme";
+import { useT } from "@/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n/messages";
 
 const ICONS: Record<ThemePreference, string> = {
   system: "bi-circle-half",
@@ -18,10 +20,10 @@ const ICONS: Record<ThemePreference, string> = {
   dark: "bi-moon-stars",
 };
 
-const LABELS: Record<ThemePreference, string> = {
-  system: "Follow the system theme",
-  light: "Light theme",
-  dark: "Dark theme",
+const LABELS: Record<ThemePreference, MessageKey> = {
+  system: "theme.system",
+  light: "theme.light",
+  dark: "theme.dark",
 };
 
 /**
@@ -29,6 +31,7 @@ const LABELS: Record<ThemePreference, string> = {
  * so this control only has to keep the stored preference and the document in agreement.
  */
 export function ThemeToggle() {
+  const t = useT();
   // The preference lives in localStorage, not in React state: the server renders the default and
   // the stored value takes over on hydration.
   const preference = useSyncExternalStore(subscribeThemePreference, getThemePreference, getServerThemePreference);
@@ -40,11 +43,11 @@ export function ThemeToggle() {
   }, [preference]);
 
   return (
-    <div className="btn-group btn-group-sm ar-switch" role="group" aria-label="Colour theme">
+    <div className="btn-group btn-group-sm ar-switch" role="group" aria-label={t("theme.group")}>
       {THEME_PREFERENCES.map((option) => (
-        <button key={option} type="button" className="btn" aria-pressed={preference === option} title={LABELS[option]} onClick={() => setThemePreference(option)}>
+        <button key={option} type="button" className="btn" aria-pressed={preference === option} title={t(LABELS[option])} onClick={() => setThemePreference(option)}>
           <i className={`bi ${ICONS[option]}`} aria-hidden="true" />
-          <span className="visually-hidden">{LABELS[option]}</span>
+          <span className="visually-hidden">{t(LABELS[option])}</span>
         </button>
       ))}
     </div>

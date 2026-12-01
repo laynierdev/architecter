@@ -5,9 +5,11 @@ import { findIssues } from "@/domain/architecture";
 import type { ArchComponent, ChangeProposal, Relationship } from "@/domain/types";
 import { useFlowSimulation } from "@/hooks/useFlowSimulation";
 import { DiagramCanvas, type Selection } from "@/components/diagram/DiagramCanvas";
-import { KIND_META } from "@/services/kindMeta";
+import { KIND_LABELS, KIND_META } from "@/services/kindMeta";
 import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 import { useAction } from "@/components/ui/useAction";
+import { useT } from "@/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n/messages";
 import { useProject } from "@/state/ProjectContext";
 import { AdvisorPanel } from "./AdvisorPanel";
 import { ComponentDetails } from "./ComponentDetails";
@@ -15,10 +17,10 @@ import { ExportModal } from "./ExportActions";
 import { ComponentFormModal, DeleteComponentModal, DeleteRelationshipModal, ProposalReviewModal, RelationshipFormModal, SnapshotsModal } from "./ArchitectureModals";
 
 type Tab = "details" | "advisor" | "summary";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "details", label: "Details" },
-  { id: "advisor", label: "Advisor" },
-  { id: "summary", label: "Summary" },
+const TABS: { id: Tab; label: MessageKey }[] = [
+  { id: "details", label: "architecture.tabDetails" },
+  { id: "advisor", label: "architecture.tabAdvisor" },
+  { id: "summary", label: "architecture.tabSummary" },
 ];
 const SPEEDS = [0.5, 1, 2];
 
@@ -33,6 +35,7 @@ type ModalState =
   | null;
 
 export function ArchitectureWorkspace() {
+  const t = useT();
   const { project, undo, redo, canUndo, canRedo, ai } = useProject();
   const [selection, setSelection] = useState<Selection>(null);
   const [tab, setTab] = useState<Tab>("details");
@@ -76,39 +79,39 @@ export function ArchitectureWorkspace() {
 
   return (
     <div className="workspace">
-      <h1 className="visually-hidden">Architecture workspace</h1>
-      <div className="workspace-toolbar" role="toolbar" aria-label="Architecture controls">
-        <div className="btn-group btn-group-sm" role="group" aria-label="History">
-          <button type="button" className="btn btn-outline-secondary" onClick={undo} disabled={!canUndo} aria-label="Undo">
+      <h1 className="visually-hidden">{t("architecture.heading")}</h1>
+      <div className="workspace-toolbar" role="toolbar" aria-label={t("architecture.controls")}>
+        <div className="btn-group btn-group-sm" role="group" aria-label={t("architecture.history")}>
+          <button type="button" className="btn btn-outline-secondary" onClick={undo} disabled={!canUndo} aria-label={t("architecture.undo")}>
             <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
           </button>
-          <button type="button" className="btn btn-outline-secondary" onClick={redo} disabled={!canRedo} aria-label="Redo">
+          <button type="button" className="btn btn-outline-secondary" onClick={redo} disabled={!canRedo} aria-label={t("architecture.redo")}>
             <i className="bi bi-arrow-clockwise" aria-hidden="true" />
           </button>
         </div>
         <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setModal({ type: "component" })}>
-          <i className="bi bi-plus-lg me-1" aria-hidden="true" />Component
+          <i className="bi bi-plus-lg me-1" aria-hidden="true" />{t("architecture.addComponent")}
         </button>
         <button type="button" className="btn btn-sm btn-outline-primary" disabled={project.components.length < 2} onClick={() => setModal({ type: "relationship" })}>
-          <i className="bi bi-link-45deg me-1" aria-hidden="true" />Connection
+          <i className="bi bi-link-45deg me-1" aria-hidden="true" />{t("architecture.addConnection")}
         </button>
         <button type="button" className="btn btn-sm btn-outline-primary" onClick={generateArchitecture} disabled={generate.busy}>
-          <i className="bi bi-stars me-1" aria-hidden="true" />{generate.busy ? "Generating…" : "Suggest architecture"}
-          {ai.isMock && <span className="badge text-bg-warning ms-1">mock</span>}
+          <i className="bi bi-stars me-1" aria-hidden="true" />{generate.busy ? t("architecture.generating") : t("architecture.suggest")}
+          {ai.isMock && <span className="badge text-bg-warning ms-1">{t("common.mock")}</span>}
         </button>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setModal({ type: "snapshots" })}>
-          <i className="bi bi-clock-history me-1" aria-hidden="true" />Snapshots ({project.snapshots.length})
+          <i className="bi bi-clock-history me-1" aria-hidden="true" />{t("architecture.snapshots", { count: project.snapshots.length })}
         </button>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setModal({ type: "export" })}>
-          <i className="bi bi-download me-1" aria-hidden="true" />Export
+          <i className="bi bi-download me-1" aria-hidden="true" />{t("architecture.export")}
         </button>
 
         <span className="toolbar-sep" aria-hidden="true" />
 
         <div className="d-flex align-items-center gap-2">
-          <label htmlFor="flow-select" className="fs-xs text-muted-ar mb-0">Flow</label>
+          <label htmlFor="flow-select" className="fs-xs text-muted-ar mb-0">{t("architecture.flow")}</label>
           <select id="flow-select" className="form-select form-select-sm" style={{ width: "auto", maxWidth: 150 }} value={flowId} disabled={simulating || project.flows.length === 0} onChange={(e) => setFlowId(e.target.value)}>
-            {project.flows.length === 0 && <option>No flows</option>}
+            {project.flows.length === 0 && <option>{t("architecture.noFlows")}</option>}
             {project.flows.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
@@ -116,14 +119,14 @@ export function ArchitectureWorkspace() {
         </div>
         {simulating ? (
           <button type="button" className="btn btn-sm btn-danger sim-btn" onClick={stop}>
-            <i className="bi bi-stop-fill me-1" aria-hidden="true" />Stop
+            <i className="bi bi-stop-fill me-1" aria-hidden="true" />{t("architecture.stop")}
           </button>
         ) : (
           <button type="button" className="btn btn-sm btn-primary sim-btn" disabled={!flow || flow.steps.length === 0} onClick={() => flow && play(flow)}>
-            <i className="bi bi-play-fill me-1" aria-hidden="true" />Simulate flow
+            <i className="bi bi-play-fill me-1" aria-hidden="true" />{t("architecture.simulate")}
           </button>
         )}
-        <div className="btn-group btn-group-sm" role="group" aria-label="Simulation speed">
+        <div className="btn-group btn-group-sm" role="group" aria-label={t("architecture.speed")}>
           {SPEEDS.map((s) => (
             <button key={s} type="button" className={`btn ${speed === s ? "btn-secondary" : "btn-outline-secondary"}`} aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>
           ))}
@@ -136,11 +139,11 @@ export function ArchitectureWorkspace() {
           <div className="h-100 d-flex align-items-center justify-content-center text-center p-4">
             <div style={{ maxWidth: 420 }}>
               <i className="bi bi-diagram-3 fs-1 text-muted-ar" aria-hidden="true" />
-              <h2 className="h5 mt-2">No architecture yet</h2>
-              <p className="text-muted-ar">Let the assistant propose a starting point from your requirements, or add components yourself. Nothing is applied until you approve it.</p>
+              <h2 className="h5 mt-2">{t("architecture.emptyTitle")}</h2>
+              <p className="text-muted-ar">{t("architecture.emptyBody")}</p>
               <div className="d-flex gap-2 justify-content-center">
-                <button type="button" className="btn btn-primary" onClick={generateArchitecture} disabled={generate.busy}>Suggest architecture</button>
-                <button type="button" className="btn btn-outline-primary" onClick={() => setModal({ type: "component" })}>Add component</button>
+                <button type="button" className="btn btn-primary" onClick={generateArchitecture} disabled={generate.busy}>{t("architecture.suggest")}</button>
+                <button type="button" className="btn btn-outline-primary" onClick={() => setModal({ type: "component" })}>{t("architecture.emptyAdd")}</button>
               </div>
               {generate.error && <div className="alert alert-danger mt-3 fs-xs" role="alert">{generate.error}</div>}
             </div>
@@ -169,10 +172,10 @@ export function ArchitectureWorkspace() {
         )}
       </div>
 
-      <aside className="workspace-side" aria-label="Inspector">
+      <aside className="workspace-side" aria-label={t("architecture.inspector")}>
         <div className="side-tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>{t.label}</button>
+          {TABS.map((tab_) => (
+            <button key={tab_.id} type="button" role="tab" id={`tab-${tab_.id}`} aria-selected={tab === tab_.id} aria-controls={`panel-${tab_.id}`} onClick={() => setTab(tab_.id)}>{t(tab_.label)}</button>
           ))}
         </div>
         <div className="side-body" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
@@ -197,22 +200,23 @@ export function ArchitectureWorkspace() {
 
 /** Collapsed by default so it never hides diagram nodes; it opens on demand. */
 function DiagramLegend() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
-    <div className="legend" aria-label="Diagram legend">
+    <div className="legend" aria-label={t("architecture.legendLabel")}>
       <button type="button" className="legend-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <i className={`bi ${open ? "bi-chevron-down" : "bi-chevron-right"}`} aria-hidden="true" /> Legend
+        <i className={`bi ${open ? "bi-chevron-down" : "bi-chevron-right"}`} aria-hidden="true" /> {t("architecture.legend")}
       </button>
       {open && (
         <div className="legend-body">
           {(Object.keys(KIND_META) as (keyof typeof KIND_META)[]).map((k) => (
             <span key={k}>
               <span className="dot" style={{ background: KIND_META[k].color }} />
-              {KIND_META[k].label}
+              {t(KIND_LABELS[k])}
             </span>
           ))}
-          <span className="mt-1 text-muted-ar">Dashed line: asynchronous</span>
-          <span className="text-muted-ar">Dashed border: assumption</span>
+          <span className="mt-1 text-muted-ar">{t("architecture.legendAsync")}</span>
+          <span className="text-muted-ar">{t("architecture.legendAssumption")}</span>
         </div>
       )}
     </div>
@@ -220,26 +224,27 @@ function DiagramLegend() {
 }
 
 function Summary({ onSelect }: { onSelect: (s: Selection) => void }) {
+  const t = useT();
   const { project } = useProject();
   const issues = findIssues(project);
 
   return (
     <div>
-      <h2 className="h5 mb-2">{project.architectureStyle || "No architecture style yet"}</h2>
+      <h2 className="h5 mb-2">{project.architectureStyle || t("architecture.noStyle")}</h2>
       {project.architectureStyle && <ProvenanceBadge value="recommendation" />}
       {project.styleJustification && <p className="mt-3">{project.styleJustification}</p>}
-      <p className="fs-xs text-muted-ar">This is a proposal, not a confirmed decision. Review the assumptions in Requirements and the trade-offs in Compare before committing.</p>
+      <p className="fs-xs text-muted-ar">{t("architecture.styleCaveat")}</p>
 
-      <h3 className="h6">At a glance</h3>
+      <h3 className="h6">{t("architecture.atAGlance")}</h3>
       <ul className="fs-xs ps-3">
-        <li>{project.components.length} components, {project.relationships.length} connections</li>
-        <li>{project.relationships.filter((r) => r.async).length} asynchronous connections</li>
-        <li>{project.risks.length} risks tracked, {project.adrs.length} decisions recorded</li>
+        <li>{t("architecture.glanceCounts", { components: project.components.length, relationships: project.relationships.length })}</li>
+        <li>{t("architecture.glanceAsync", { count: project.relationships.filter((r) => r.async).length })}</li>
+        <li>{t("architecture.glanceTracked", { risks: project.risks.length, adrs: project.adrs.length })}</li>
       </ul>
 
-      <h3 className="h6">Architecture checks</h3>
+      <h3 className="h6">{t("architecture.checks")}</h3>
       {issues.length === 0 ? (
-        <p className="fs-xs text-success"><i className="bi bi-check-circle me-1" aria-hidden="true" />No structural issues found.</p>
+        <p className="fs-xs text-success"><i className="bi bi-check-circle me-1" aria-hidden="true" />{t("architecture.checksClean")}</p>
       ) : (
         <ul className="list-unstyled fs-xs">
           {issues.map((i) => (
@@ -248,7 +253,7 @@ function Summary({ onSelect }: { onSelect: (s: Selection) => void }) {
               <span>
                 {i.message}{" "}
                 {i.componentIds[0] && (
-                  <button type="button" className="btn btn-link p-0 fs-xs" onClick={() => onSelect({ type: "component", id: i.componentIds[0] as string })}>Show</button>
+                  <button type="button" className="btn btn-link p-0 fs-xs" onClick={() => onSelect({ type: "component", id: i.componentIds[0] as string })}>{t("common.show")}</button>
                 )}
               </span>
             </li>
