@@ -1,6 +1,7 @@
 import { AIServiceError, AIUserError, ERROR_MESSAGES } from "../errors";
 import { createGeminiClient } from "../llm/geminiClient";
 import { GeminiProvider } from "../llm/geminiProvider";
+import { DEFAULT_PROMPT_LANGUAGE, type PromptLanguage } from "../llm/prompts";
 import { classifyError } from "../llm/resilience";
 import { MockAIProvider } from "../mockProvider";
 import type { AIProvider } from "../provider";
@@ -35,35 +36,44 @@ export interface AIServiceDeps {
  */
 export class AIService {
   private readonly mock: AIProvider;
-  private gemini: AIProvider | undefined;
+  /** Supplied by a test, or built here. An injected provider is used whatever the language is. */
+  private readonly injectedGemini: AIProvider | undefined;
+  /** One provider per language: the language only changes the system prompt. */
+  private readonly geminiByLanguage = new Map<PromptLanguage, AIProvider>();
 
   constructor(
     private readonly config: AIConfig,
     deps: AIServiceDeps = {},
   ) {
     this.mock = deps.mock ?? new MockAIProvider();
-    this.gemini = deps.gemini;
+    this.injectedGemini = deps.gemini;
   }
 
   status(): AIStatus {
     const provider = wantedProvider(this.config);
     return {
       provider,
-      configured: provider === "mock" || Boolean(this.config.apiKey) || Boolean(this.gemini),
+      configured: provider === "mock" || Boolean(this.config.apiKey) || Boolean(this.injectedGemini),
       model: provider === "gemini" ? this.config.model : undefined,
       fallbackToMock: this.config.fallbackToMock,
     };
   }
 
-  private getGemini(): AIProvider {
-    if (this.gemini) return this.gemini;
+  private getGemini(language: PromptLanguage): AIProvider {
+    if (this.injectedGemini) return this.injectedGemini;
     if (!this.config.apiKey) throw new AIServiceError("not_configured", "GEMINI_API_KEY is not set on the server.", false);
-    this.gemini = new GeminiProvider(createGeminiClient({ apiKey: this.config.apiKey, model: this.config.model }), {
+
+    const cached = this.geminiByLanguage.get(language);
+    if (cached) return cached;
+
+    const provider = new GeminiProvider(createGeminiClient({ apiKey: this.config.apiKey, model: this.config.model }), {
       model: this.config.model,
       timeoutMs: this.config.timeoutMs,
       retry: { maxAttempts: this.config.maxAttempts },
+      language,
     });
-    return this.gemini;
+    this.geminiByLanguage.set(language, provider);
+    return provider;
   }
 
   /**
@@ -80,9 +90,10 @@ export class AIService {
 
   /**
    * `forceMock` answers with the mock without touching the paid model (used by the usage guard);
-   * its text is shown to the user as the reason.
+   * its text is shown to the user as the reason. `language` is the one the reader chose, so a
+   * real model answers in it; the mock is English only.
    */
-  async execute<T>(call: (provider: AIProvider) => Promise<T>, options: { forceMock?: string } = {}): Promise<{ data: T; meta: AIRunMeta }> {
+  async execute<T>(call: (provider: AIProvider) => Promise<T>, options: { forceMock?: string; language?: PromptLanguage } = {}): Promise<{ data: T; meta: AIRunMeta }> {
     if (options.forceMock !== undefined) {
       return { data: await call(this.mock), meta: { provider: "mock", fallback: true, fallbackReason: options.forceMock } };
     }
@@ -91,7 +102,7 @@ export class AIService {
     }
 
     try {
-      const data = await call(this.getGemini());
+      const data = await call(this.getGemini(options.language ?? DEFAULT_PROMPT_LANGUAGE));
       return { data, meta: { provider: "gemini", fallback: false, model: this.config.model } };
     } catch (e) {
       const error = classifyError(e);

@@ -109,7 +109,10 @@ describe("mock provider", () => {
     expect(suggestedQuestions(createProject({ name: "Empty", description: "" }))).toEqual([]);
     const q = suggestedQuestions(demoProject);
     expect(q.length).toBeGreaterThanOrEqual(4);
-    expect(q.some((x) => x.includes("API Gateway") || x.includes("fails"))).toBe(true);
+    // The wording is the interface's; what the mock decides is which prompts fit this project.
+    expect(q.some((x) => x.id === "hub" && x.name === "API Gateway")).toBe(true);
+    expect(q.some((x) => x.id === "database")).toBe(true);
+    expect(q.map((x) => x.id)).toContain("security");
   });
 
   it("suggests valid risks and ADRs", async () => {

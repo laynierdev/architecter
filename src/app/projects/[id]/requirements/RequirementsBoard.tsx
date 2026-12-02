@@ -12,17 +12,18 @@ import { Field, FormError, SelectField } from "@/components/ui/Fields";
 import { Modal } from "@/components/ui/Modal";
 import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 import { useAction } from "@/components/ui/useAction";
+import { useLocale, useT, type Translate } from "@/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n/messages";
 import { useProject } from "@/state/ProjectContext";
 
-const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: "must", label: "Must" },
-  { value: "should", label: "Should" },
-  { value: "could", label: "Could" },
-];
+const PRIORITY_LABELS: Record<Priority, MessageKey> = { must: "priority.must", should: "priority.should", could: "priority.could" };
+const PRIORITY_VALUES: Priority[] = ["must", "should", "could"];
+const priorityOptions = (t: Translate) => PRIORITY_VALUES.map((value) => ({ value, label: t(PRIORITY_LABELS[value]) }));
 
 // Requirement list with add / edit / delete ------------------------------
 
 function RequirementList({ title, kind }: { title: string; kind: RequirementKind }) {
+  const t = useT();
   const { project, run } = useProject();
   const items = kind === "functional" ? project.functionalRequirements : project.nonFunctionalRequirements;
   const [editing, setEditing] = useState<string | null>(null);
@@ -58,7 +59,7 @@ function RequirementList({ title, kind }: { title: string; kind: RequirementKind
         <h2 className="h6 mb-0">{title}</h2>
         <span className="fs-xs text-muted-ar">{items.length}</span>
       </div>
-      {items.length === 0 && <p className="ar-card-body text-muted-ar mb-0">None yet. Add one below or analyze your description.</p>}
+      {items.length === 0 && <p className="ar-card-body text-muted-ar mb-0">{t("req.noneYet")}</p>}
       <ul className="list-group list-group-flush">
         {items.map((r) => (
           <li key={r.id} className="list-group-item d-flex flex-wrap justify-content-between gap-2">
@@ -67,10 +68,10 @@ function RequirementList({ title, kind }: { title: string; kind: RequirementKind
               {r.category && <span className="badge text-bg-light border ms-2">{r.category}</span>}
             </span>
             <span className="d-flex gap-1 align-items-start">
-              <span className="badge text-bg-light border text-uppercase">{r.priority}</span>
+              <span className="badge text-bg-light border">{t(PRIORITY_LABELS[r.priority])}</span>
               <ProvenanceBadge value={r.provenance} />
-              <button type="button" className="btn btn-sm btn-link p-0 ms-1" aria-label={`Edit: ${r.text}`} onClick={() => startEdit(r)}><i className="bi bi-pencil" aria-hidden="true" /></button>
-              <button type="button" className="btn btn-sm btn-link text-danger p-0" aria-label={`Delete: ${r.text}`} onClick={() => run((p) => removeRequirement(p, r.id))}><i className="bi bi-trash" aria-hidden="true" /></button>
+              <button type="button" className="btn btn-sm btn-link p-0 ms-1" aria-label={t("req.editLabel", { text: r.text })} onClick={() => startEdit(r)}><i className="bi bi-pencil" aria-hidden="true" /></button>
+              <button type="button" className="btn btn-sm btn-link text-danger p-0" aria-label={t("req.deleteLabel", { text: r.text })} onClick={() => run((p) => removeRequirement(p, r.id))}><i className="bi bi-trash" aria-hidden="true" /></button>
             </span>
           </li>
         ))}
@@ -78,13 +79,13 @@ function RequirementList({ title, kind }: { title: string; kind: RequirementKind
       <form className="ar-card-body border-top" onSubmit={submit}>
         <FormError message={error} />
         <div className="row g-2 align-items-end">
-          <div className="col-12"><Field label={editing ? "Edit requirement" : "Add requirement"} value={text} onChange={setText} /></div>
-          <div className="col-6"><SelectField label="Priority" value={priority} onChange={setPriority} options={PRIORITIES} /></div>
-          {kind === "nonFunctional" && <div className="col-6"><Field label="Category" value={category} onChange={setCategory} placeholder="e.g. Security" /></div>}
+          <div className="col-12"><Field label={editing ? t("req.editRequirement") : t("req.addRequirement")} value={text} onChange={setText} /></div>
+          <div className="col-6"><SelectField label={t("req.priority")} value={priority} onChange={setPriority} options={priorityOptions(t)} /></div>
+          {kind === "nonFunctional" && <div className="col-6"><Field label={t("req.category")} value={category} onChange={setCategory} placeholder={t("req.categoryPlaceholder")} /></div>}
         </div>
         <div className="d-flex gap-2">
-          <button className="btn btn-sm btn-primary" type="submit">{editing ? "Save" : "Add"}</button>
-          {editing && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={reset}>Cancel</button>}
+          <button className="btn btn-sm btn-primary" type="submit">{editing ? t("common.save") : t("common.add")}</button>
+          {editing && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={reset}>{t("common.cancel")}</button>}
         </div>
       </form>
     </section>
@@ -101,13 +102,14 @@ interface PendingAnalysis {
 }
 
 function AnalysisReview({ analysis, source, notice, onClose }: PendingAnalysis & { onClose: () => void }) {
+  const t = useT();
   const { run } = useProject();
   const groups = [
-    { key: "functional", label: "Functional requirements", items: analysis.functional.map((x) => x.text), prov: "user" as const },
-    { key: "nonFunctional", label: "Non-functional requirements", items: analysis.nonFunctional.map((x) => `${x.text} (${x.category})`), prov: "user" as const },
-    { key: "targets", label: "Targets found in your text", items: analysis.targets.map((x) => `${x.label}: ${x.value}`), prov: "user" as const },
-    { key: "assumptions", label: "Assumptions (not stated by you)", items: analysis.assumptions.map((x) => x.text), prov: "assumption" as const },
-    { key: "questions", label: "Questions to answer", items: analysis.questions.map((x) => x.question), prov: "question" as const },
+    { key: "functional", label: t("req.groupFunctional"), items: analysis.functional.map((x) => x.text), prov: "user" as const },
+    { key: "nonFunctional", label: t("req.groupNonFunctional"), items: analysis.nonFunctional.map((x) => `${x.text} (${x.category})`), prov: "user" as const },
+    { key: "targets", label: t("req.groupTargets"), items: analysis.targets.map((x) => `${x.label}: ${x.value}`), prov: "user" as const },
+    { key: "assumptions", label: t("req.groupAssumptions"), items: analysis.assumptions.map((x) => x.text), prov: "assumption" as const },
+    { key: "questions", label: t("req.groupQuestions"), items: analysis.questions.map((x) => x.question), prov: "question" as const },
   ] as const;
 
   const [checked, setChecked] = useState<Record<string, Set<number>>>(() =>
@@ -137,11 +139,11 @@ function AnalysisReview({ analysis, source, notice, onClose }: PendingAnalysis &
   };
 
   return (
-    <Modal title="Review extracted requirements" onClose={onClose} size="lg">
+    <Modal title={t("req.reviewTitle")} onClose={onClose} size="lg">
       {source && (
         <p className="mb-2">
           <i className="bi bi-file-earmark-text me-1" aria-hidden="true" />
-          Extracted from <strong>{source}</strong>
+          {t("req.extractedFrom")} <strong>{source}</strong>
         </p>
       )}
       {notice && (
@@ -149,10 +151,10 @@ function AnalysisReview({ analysis, source, notice, onClose }: PendingAnalysis &
           {notice}
         </div>
       )}
-      <AiNotice what="extraction" />
-      <p className="fs-xs text-muted-ar">Check every item: nothing is added to your project until you accept it.</p>
+      <AiNotice what="ai.whatAnalysis" />
+      <p className="fs-xs text-muted-ar">{t("req.checkEveryItem")}</p>
       {total === 0 && analysis.functional.length + analysis.nonFunctional.length + analysis.targets.length + analysis.assumptions.length + analysis.questions.length === 0 && (
-        <p className="text-muted-ar">Nothing could be extracted. Try describing what users can do and any quality goals in full sentences.</p>
+        <p className="text-muted-ar">{t("req.nothingExtracted")}</p>
       )}
       {groups.map((g) =>
         g.items.length === 0 ? null : (
@@ -170,8 +172,8 @@ function AnalysisReview({ analysis, source, notice, onClose }: PendingAnalysis &
         ),
       )}
       <div className="d-flex gap-2 justify-content-end">
-        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Discard</button>
-        <button type="button" className="btn btn-primary" disabled={total === 0} onClick={accept}>Add {total} selected item{total === 1 ? "" : "s"}</button>
+        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{t("req.discard")}</button>
+        <button type="button" className="btn btn-primary" disabled={total === 0} onClick={accept}>{total === 1 ? t("req.addSelectedOne") : t("req.addSelected", { count: total })}</button>
       </div>
     </Modal>
   );
@@ -180,6 +182,8 @@ function AnalysisReview({ analysis, source, notice, onClose }: PendingAnalysis &
 // Board -----------------------------------------------------------------
 
 export function RequirementsBoard() {
+  const t = useT();
+  const locale = useLocale();
   const { project, run, ai } = useProject();
   const [brief, setBrief] = useState(project.description);
   const [pending, setPending] = useState<PendingAnalysis | null>(null);
@@ -208,7 +212,7 @@ export function RequirementsBoard() {
     const text = doc.extractedText.slice(0, MAX_ANALYSIS_TEXT_CHARS);
     const notice =
       doc.extractedText.length > MAX_ANALYSIS_TEXT_CHARS
-        ? `Only the first ${MAX_ANALYSIS_TEXT_CHARS.toLocaleString("en-US")} of ${doc.extractedText.length.toLocaleString("en-US")} characters of this document were analyzed.`
+        ? t("req.truncated", { shown: MAX_ANALYSIS_TEXT_CHARS.toLocaleString(locale), total: doc.extractedText.length.toLocaleString(locale) })
         : undefined;
     const result = await analyze.run(() => ai.analyzeRequirements({ text, context }));
     if (result) setPending({ analysis: result, source: doc.name, notice });
@@ -221,48 +225,48 @@ export function RequirementsBoard() {
 
   return (
     <div className="ar-stack">
-      <section className="ar-card" aria-label="Product description">
+      <section className="ar-card" aria-label={t("req.descriptionLabel")}>
         <div className="ar-card-header">
-          <h2 className="h6 mb-0">Product description</h2>
-          {ai.isMock && <span className="badge text-bg-warning">Mock AI</span>}
+          <h2 className="h6 mb-0">{t("req.descriptionLabel")}</h2>
+          {ai.isMock && <span className="badge text-bg-warning">{t("req.mockBadge")}</span>}
         </div>
         <div className="ar-card-body">
-          <Field label="What are you building? Describe users, features and quality goals." textarea rows={5} value={brief} onChange={setBrief} help="Only state what you know. The analysis lists what is missing instead of inventing it." />
+          <Field label={t("req.briefLabel")} textarea rows={5} value={brief} onChange={setBrief} help={t("req.briefHelp")} />
           <FormError message={analyze.error} />
           <div className="d-flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" disabled={analyze.busy || brief.trim().length < 20} onClick={runAnalysis}>
-              <i className="bi bi-stars me-1" aria-hidden="true" />{analyze.busy ? "Analyzing…" : "Analyze requirements"}
+              <i className="bi bi-stars me-1" aria-hidden="true" />{analyze.busy ? t("req.analyzing") : t("req.analyze")}
             </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => run((p) => updateProjectInfo(p, { description: brief }))} disabled={brief === project.description}>Save description</button>
-            <button type="button" className="btn btn-outline-secondary" disabled={analyze.busy} onClick={suggestQuestions}>Suggest missing questions</button>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setUploading(true)}><i className="bi bi-file-earmark-arrow-up me-1" aria-hidden="true" />Upload document</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => run((p) => updateProjectInfo(p, { description: brief }))} disabled={brief === project.description}>{t("req.saveDescription")}</button>
+            <button type="button" className="btn btn-outline-secondary" disabled={analyze.busy} onClick={suggestQuestions}>{t("req.suggestQuestions")}</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setUploading(true)}><i className="bi bi-file-earmark-arrow-up me-1" aria-hidden="true" />{t("req.uploadDocument")}</button>
           </div>
-          {brief.trim().length < 20 && <p className="fs-xs text-muted-ar mt-2 mb-0">Write at least a couple of sentences to enable the analysis.</p>}
+          {brief.trim().length < 20 && <p className="fs-xs text-muted-ar mt-2 mb-0">{t("req.tooShort")}</p>}
         </div>
       </section>
 
       <SourceDocuments busy={analyze.busy} onAdd={() => setUploading(true)} onAnalyze={(doc) => void analyzeDocument(doc)} />
 
       <div className="row g-3">
-        <div className="col-12 col-xl-6"><RequirementList title="Functional requirements" kind="functional" /></div>
-        <div className="col-12 col-xl-6"><RequirementList title="Non-functional requirements" kind="nonFunctional" /></div>
+        <div className="col-12 col-xl-6"><RequirementList title={t("req.functionalTitle")} kind="functional" /></div>
+        <div className="col-12 col-xl-6"><RequirementList title={t("req.nonFunctionalTitle")} kind="nonFunctional" /></div>
       </div>
 
-      <section className="ar-card" aria-label="Targets">
-        <div className="ar-card-header"><h2 className="h6 mb-0">Targets and constraints</h2></div>
+      <section className="ar-card" aria-label={t("req.targetsLabel")}>
+        <div className="ar-card-header"><h2 className="h6 mb-0">{t("req.targetsTitle")}</h2></div>
         {project.targets.length === 0 ? (
-          <p className="ar-card-body text-muted-ar mb-0">No targets yet. Unknown values are fine: they appear as open questions.</p>
+          <p className="ar-card-body text-muted-ar mb-0">{t("req.noTargets")}</p>
         ) : (
           <div className="table-responsive">
             <table className="table align-middle mb-0">
-              <thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Source</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col">{t("req.colMetric")}</th><th scope="col">{t("req.colValue")}</th><th scope="col">{t("req.colSource")}</th><th scope="col"><span className="visually-hidden">{t("req.colActions")}</span></th></tr></thead>
               <tbody>
-                {project.targets.map((t) => (
-                  <tr key={t.id}>
-                    <th scope="row" className="fw-normal">{t.label}</th>
-                    <td>{t.value}</td>
-                    <td><ProvenanceBadge value={t.provenance} /></td>
-                    <td className="text-end"><button type="button" className="btn btn-sm btn-link text-danger" aria-label={`Delete target ${t.label}`} onClick={() => run((p) => removeTarget(p, t.id))}><i className="bi bi-trash" aria-hidden="true" /></button></td>
+                {project.targets.map((target) => (
+                  <tr key={target.id}>
+                    <th scope="row" className="fw-normal">{target.label}</th>
+                    <td>{target.value}</td>
+                    <td><ProvenanceBadge value={target.provenance} /></td>
+                    <td className="text-end"><button type="button" className="btn btn-sm btn-link text-danger" aria-label={t("req.deleteTarget", { label: target.label })} onClick={() => run((p) => removeTarget(p, target.id))}><i className="bi bi-trash" aria-hidden="true" /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -282,19 +286,19 @@ export function RequirementsBoard() {
         >
           <FormError message={targetError} />
           <div className="row g-2 align-items-end">
-            <div className="col-12 col-md-5"><Field label="Metric" value={targetLabel} onChange={setTargetLabel} placeholder="e.g. Monthly budget" /></div>
-            <div className="col-12 col-md-5"><Field label="Value" value={targetValue} onChange={setTargetValue} placeholder="e.g. $2,000" /></div>
-            <div className="col-12 col-md-2 mb-3"><button className="btn btn-primary w-100" type="submit">Set</button></div>
+            <div className="col-12 col-md-5"><Field label={t("req.colMetric")} value={targetLabel} onChange={setTargetLabel} placeholder={t("req.metricPlaceholder")} /></div>
+            <div className="col-12 col-md-5"><Field label={t("req.colValue")} value={targetValue} onChange={setTargetValue} placeholder={t("req.valuePlaceholder")} /></div>
+            <div className="col-12 col-md-2 mb-3"><button className="btn btn-primary w-100" type="submit">{t("req.set")}</button></div>
           </div>
         </form>
       </section>
 
-      <section className="ar-card" aria-label="Assumptions">
+      <section className="ar-card" aria-label={t("req.assumptionsLabel")}>
         <div className="ar-card-header">
-          <h2 className="h6 mb-0">Assumptions to confirm</h2>
-          <span className="fs-xs text-muted-ar">{project.assumptions.filter((a) => a.status === "proposed").length} unconfirmed</span>
+          <h2 className="h6 mb-0">{t("req.assumptionsTitle")}</h2>
+          <span className="fs-xs text-muted-ar">{t("req.unconfirmed", { count: project.assumptions.filter((a) => a.status === "proposed").length })}</span>
         </div>
-        {project.assumptions.length === 0 && <p className="ar-card-body text-muted-ar mb-0">No assumptions yet.</p>}
+        {project.assumptions.length === 0 && <p className="ar-card-body text-muted-ar mb-0">{t("req.noAssumptions")}</p>}
         <ul className="list-group list-group-flush">
           {project.assumptions.map((a) => (
             <li key={a.id} className="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -303,13 +307,13 @@ export function RequirementsBoard() {
                 {a.status === "proposed" ? (
                   <>
                     <ProvenanceBadge value="assumption" />
-                    <button type="button" className="btn btn-sm btn-outline-success" onClick={() => run((p) => setAssumptionStatus(p, a.id, "confirmed"))}>Confirm</button>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run((p) => setAssumptionStatus(p, a.id, "rejected"))}>Reject</button>
+                    <button type="button" className="btn btn-sm btn-outline-success" onClick={() => run((p) => setAssumptionStatus(p, a.id, "confirmed"))}>{t("req.confirm")}</button>
+                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => run((p) => setAssumptionStatus(p, a.id, "rejected"))}>{t("req.reject")}</button>
                   </>
                 ) : (
                   <>
-                    <span className={`status-badge ${a.status === "confirmed" ? "status-accepted" : "status-deprecated"}`}>{a.status}</span>
-                    <button type="button" className="btn btn-sm btn-link" onClick={() => run((p) => setAssumptionStatus(p, a.id, "proposed"))}>Undo</button>
+                    <span className={`status-badge ${a.status === "confirmed" ? "status-accepted" : "status-deprecated"}`}>{a.status === "confirmed" ? t("assumptionStatus.confirmed") : t("assumptionStatus.rejected")}</span>
+                    <button type="button" className="btn btn-sm btn-link" onClick={() => run((p) => setAssumptionStatus(p, a.id, "proposed"))}>{t("req.undo")}</button>
                   </>
                 )}
               </span>
@@ -318,23 +322,23 @@ export function RequirementsBoard() {
         </ul>
       </section>
 
-      <section className="ar-card" aria-label="Open questions">
+      <section className="ar-card" aria-label={t("req.questionsLabel")}>
         <div className="ar-card-header">
-          <h2 className="h6 mb-0">Open questions</h2>
-          <span className="fs-xs text-muted-ar">{unansweredQuestions(project).length} unanswered</span>
+          <h2 className="h6 mb-0">{t("req.questionsTitle")}</h2>
+          <span className="fs-xs text-muted-ar">{t("req.unanswered", { count: unansweredQuestions(project).length })}</span>
         </div>
-        {project.openQuestions.length === 0 && <p className="ar-card-body text-muted-ar mb-0">No open questions. Use “Suggest missing questions” to check what is still unknown.</p>}
+        {project.openQuestions.length === 0 && <p className="ar-card-body text-muted-ar mb-0">{t("req.noQuestions")}</p>}
         <FormError message={questionError} />
         <ul className="list-group list-group-flush">
           {project.openQuestions.map((q) => (
             <li key={q.id} className="list-group-item">
               <div className="fw-semibold">{q.question}</div>
-              {q.why && <div className="fs-xs text-muted-ar mb-2">Why it matters: {q.why}</div>}
+              {q.why && <div className="fs-xs text-muted-ar mb-2">{t("req.whyItMatters", { why: q.why })}</div>}
               {q.answer ? (
                 <div className="d-flex align-items-center gap-2 flex-wrap">
                   <ProvenanceBadge value="user" />
                   <span>{q.answer}</span>
-                  <button type="button" className="btn btn-sm btn-link" onClick={() => run((p) => clearAnswer(p, q.id))}>Change</button>
+                  <button type="button" className="btn btn-sm btn-link" onClick={() => run((p) => clearAnswer(p, q.id))}>{t("req.change")}</button>
                 </div>
               ) : (
                 <form
@@ -346,9 +350,9 @@ export function RequirementsBoard() {
                     if (result.ok) setAnswers((s) => ({ ...s, [q.id]: "" }));
                   }}
                 >
-                  <label htmlFor={`ans-${q.id}`} className="visually-hidden">Answer: {q.question}</label>
-                  <input id={`ans-${q.id}`} className="form-control form-control-sm" placeholder="Your answer" value={answers[q.id] ?? ""} onChange={(e) => setAnswers((s) => ({ ...s, [q.id]: e.target.value }))} />
-                  <button className="btn btn-sm btn-primary" type="submit">Save</button>
+                  <label htmlFor={`ans-${q.id}`} className="visually-hidden">{t("req.answerLabel", { question: q.question })}</label>
+                  <input id={`ans-${q.id}`} className="form-control form-control-sm" placeholder={t("req.answerPlaceholder")} value={answers[q.id] ?? ""} onChange={(e) => setAnswers((s) => ({ ...s, [q.id]: e.target.value }))} />
+                  <button className="btn btn-sm btn-primary" type="submit">{t("common.save")}</button>
                 </form>
               )}
             </li>

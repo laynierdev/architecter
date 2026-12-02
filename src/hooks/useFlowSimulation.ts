@@ -13,7 +13,8 @@ export interface FlowSimulationState {
   stepMs: number;
 }
 
-const BASE_STEP_MS = 1300;
+/** Milliseconds per step at 1x. Shared with the flow recorder, so a video matches the screen. */
+export const BASE_STEP_MS = 1300;
 const EMPTY: ReadonlySet<string> = new Set();
 
 /** Plays a flow scenario step by step, exposing which edges are currently "firing". */

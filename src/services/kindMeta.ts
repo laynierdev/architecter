@@ -1,18 +1,50 @@
+import type { MessageKey } from "@/i18n/messages";
 import type { ComponentKind, Provenance } from "@/domain/types";
 
-export const KIND_META: Record<ComponentKind, { label: string; icon: string; color: string }> = {
-  client: { label: "Client", icon: "bi-phone", color: "var(--kind-client)" },
-  gateway: { label: "Gateway", icon: "bi-signpost-split", color: "var(--kind-gateway)" },
-  service: { label: "Service", icon: "bi-box", color: "var(--kind-service)" },
-  database: { label: "Database", icon: "bi-database", color: "var(--kind-database)" },
-  cache: { label: "Cache", icon: "bi-lightning-charge", color: "var(--kind-cache)" },
-  queue: { label: "Message queue", icon: "bi-arrow-left-right", color: "var(--kind-queue)" },
-  external: { label: "External service", icon: "bi-cloud", color: "var(--kind-external)" },
+/**
+ * Presentation for the two enumerations the interface shows most.
+ *
+ * Icons and colours live here; the words live in the dictionaries, so a component asks for
+ * `t(KIND_LABELS[kind])` rather than hardcoding a language.
+ */
+
+export const KIND_META: Record<ComponentKind, { icon: string; color: string }> = {
+  client: { icon: "bi-phone", color: "var(--kind-client)" },
+  gateway: { icon: "bi-signpost-split", color: "var(--kind-gateway)" },
+  service: { icon: "bi-box", color: "var(--kind-service)" },
+  database: { icon: "bi-database", color: "var(--kind-database)" },
+  cache: { icon: "bi-lightning-charge", color: "var(--kind-cache)" },
+  queue: { icon: "bi-arrow-left-right", color: "var(--kind-queue)" },
+  external: { icon: "bi-cloud", color: "var(--kind-external)" },
 };
 
-export const PROVENANCE_META: Record<Provenance, { label: string; icon: string; hint: string }> = {
-  user: { label: "Provided by you", icon: "bi-person-check", hint: "Stated explicitly in your requirements." },
-  assumption: { label: "Assumption", icon: "bi-question-diamond", hint: "Not provided; assumed to move forward. Please confirm." },
-  recommendation: { label: "Recommendation", icon: "bi-stars", hint: "A suggestion based on your requirements. Not a confirmed decision." },
-  question: { label: "Open question", icon: "bi-chat-left-dots", hint: "Missing information needed to decide." },
+export const KIND_LABELS: Record<ComponentKind, MessageKey> = {
+  client: "kind.client",
+  gateway: "kind.gateway",
+  service: "kind.service",
+  database: "kind.database",
+  cache: "kind.cache",
+  queue: "kind.queue",
+  external: "kind.external",
+};
+
+export const PROVENANCE_META: Record<Provenance, { icon: string }> = {
+  user: { icon: "bi-person-check" },
+  assumption: { icon: "bi-question-diamond" },
+  recommendation: { icon: "bi-stars" },
+  question: { icon: "bi-chat-left-dots" },
+};
+
+export const PROVENANCE_LABELS: Record<Provenance, MessageKey> = {
+  user: "provenance.user",
+  assumption: "provenance.assumption",
+  recommendation: "provenance.recommendation",
+  question: "provenance.question",
+};
+
+export const PROVENANCE_HINTS: Record<Provenance, MessageKey> = {
+  user: "provenance.userHint",
+  assumption: "provenance.assumptionHint",
+  recommendation: "provenance.recommendationHint",
+  question: "provenance.questionHint",
 };

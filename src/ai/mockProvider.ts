@@ -200,14 +200,25 @@ function mostConnected(project: Project): ArchComponent | undefined {
   return [...project.components].sort((a, b) => degree(b.id) - degree(a.id))[0];
 }
 
-export function suggestedQuestions(project: Project): string[] {
+/**
+ * A prompt the interface offers the user. Only the shape is decided here, from the real project;
+ * the wording lives in the dictionaries so it can be shown in the user's language.
+ */
+export type SuggestedQuestion =
+  | { id: "database"; technology: string; name: string }
+  | { id: "hub"; name: string }
+  | { id: "traffic" }
+  | { id: "monolith" }
+  | { id: "security" };
+
+export function suggestedQuestions(project: Project): SuggestedQuestion[] {
   if (project.components.length === 0) return [];
   const hub = mostConnected(project);
   const db = project.components.find((c) => c.kind === "database");
-  const questions = [];
-  if (db) questions.push(`Why was ${db.technology || db.name} selected for ${db.name}?`);
-  if (hub) questions.push(`What happens if ${hub.name} fails?`);
-  questions.push("How would the system handle ten times the traffic?", "Could this system be implemented as a modular monolith?", "What are the security implications?");
+  const questions: SuggestedQuestion[] = [];
+  if (db) questions.push({ id: "database", technology: db.technology || db.name, name: db.name });
+  if (hub) questions.push({ id: "hub", name: hub.name });
+  questions.push({ id: "traffic" }, { id: "monolith" }, { id: "security" });
   return questions;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useT } from "@/i18n/I18nProvider";
 
 interface Props {
   title: string;
@@ -14,6 +15,7 @@ interface Props {
  * and restores focus to the previously focused control.
  */
 export function Modal({ title, onClose, children, size = "md" }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function Modal({ title, onClose, children, size = "md" }: Props) {
         <h2 id="modal-title" className="h5 mb-0">
           {title}
         </h2>
-        <button type="button" className="btn-close" aria-label="Close dialog" onClick={onClose} />
+        <button type="button" className="btn-close" aria-label={t("common.closeDialog")} onClick={onClose} />
       </div>
       <div className="ar-dialog-body">{children}</div>
     </dialog>

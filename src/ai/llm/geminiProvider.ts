@@ -17,7 +17,7 @@ import {
   LlmRisksSchema,
   toJsonSchema,
 } from "./llmSchemas";
-import { prompts, SYSTEM_PROMPT } from "./prompts";
+import { prompts, systemPrompt, type PromptLanguage } from "./prompts";
 import { DEFAULT_RETRY, parseJsonLoose, withRetry, withTimeout, type RetryOptions } from "./resilience";
 
 /** The only thing the provider needs from an LLM SDK. Tests inject a fake. */
@@ -29,6 +29,8 @@ export interface GeminiProviderOptions {
   model: string;
   timeoutMs: number;
   retry?: Partial<RetryOptions>;
+  /** The language the model is asked to answer in. Defaults to English. */
+  language?: PromptLanguage;
 }
 
 export class GeminiProvider implements AIProvider {
@@ -50,7 +52,7 @@ export class GeminiProvider implements AIProvider {
   private generate<T>(what: string, schema: ZodType<T>, prompt: string): Promise<T> {
     const jsonSchema = toJsonSchema(schema);
     return withRetry(async () => {
-      const raw = await withTimeout((signal) => this.client.generateJson({ system: SYSTEM_PROMPT, prompt, jsonSchema, signal }), this.options.timeoutMs);
+      const raw = await withTimeout((signal) => this.client.generateJson({ system: systemPrompt(this.options.language), prompt, jsonSchema, signal }), this.options.timeoutMs);
       return validated(schema, parseJsonLoose(raw), what);
     }, this.retry);
   }

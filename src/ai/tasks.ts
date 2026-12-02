@@ -82,5 +82,11 @@ export const TASKS = {
 export type TaskName = keyof typeof TASKS;
 export const isTaskName = (name: string): name is TaskName => Object.hasOwn(TASKS, name);
 
+/**
+ * Header that carries the language the reader chose, so a real model answers in it. It is sent
+ * outside the task body because it is about presentation, not about the task.
+ */
+export const LANGUAGE_HEADER = "x-architecter-language";
+
 /** Largest accepted request body (a whole project without snapshots is far below this). */
 export const MAX_BODY_BYTES = 1_500_000;

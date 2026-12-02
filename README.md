@@ -36,6 +36,8 @@ It turns a static diagram into something you can walk a teammate, a client or a 
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
 - [AI configuration](#ai-configuration)
+- [Sharing, exporting and printing](#sharing-exporting-and-printing)
+- [Language and theme](#language-and-theme)
 - [Import, export and documents](#import-export-and-documents)
 - [Testing](#testing)
 - [Security and privacy](#security-and-privacy)
@@ -118,6 +120,12 @@ Projects are saved in your browser. From **Settings** (or the dashboard) export 
 | Alternatives | Compare | Weighted ranking, side-by-side criteria, cost estimates with assumptions |
 | ADRs | Decisions | Records with lifecycle, supersede links, Markdown export |
 | Risks and quality | Risks & quality | Likelihood × impact scoring, quality attribute scores |
+| **Share a link** | Export and share | The whole project packed into the URL fragment; nothing is uploaded and there is no server copy |
+| **Diagram as PNG or SVG** | Export and share | Rendered from the project data, crisp at any size, with a key and a title block |
+| **Printable document** | Export and share | The whole project on one page, with the diagram on its own landscape page, ready to save as PDF |
+| **Flow recording** | Export and share | A video of a flow playing step by step, drawn on a canvas rather than captured from the screen |
+| **Spanish and English** | Everywhere | The whole interface in both, detected from the browser and remembered; a real model answers in the chosen language |
+| **Light and dark theme** | Everywhere | Follows the system by default, applied before the first paint |
 | Backups and restore | Dashboard, Settings | JSON, Markdown, Mermaid, workspace backup, validated import with conflict handling |
 | Safe by default | Everywhere | Key kept on the server, usage limits, mock fallback that is always labelled |
 
@@ -149,6 +157,13 @@ Projects are saved in your browser. From **Settings** (or the dashboard) export 
 - Architecture Decision Records with a real lifecycle (proposed, accepted, superseded, deprecated).
 - Risk register scored by likelihood and impact, and quality attributes with notes.
 - Compare alternatives (for example modular monolith vs. services) with weighted criteria. Cost figures are always labelled as estimates and state their assumptions.
+
+**Getting the work out**
+
+- **Share a read-only link.** The whole project is compressed into the part of the URL after `#`, which browsers never send to a server. Nothing is uploaded, nothing is stored, and the recipient can watch the flow simulation before deciding to keep a copy.
+- **Diagram as PNG or SVG**, built from the project data rather than screenshotted: vector-sharp, with a key for the component kinds in use and the project name.
+- **Printable document** with everything in it (requirements, diagram, components, flows, decisions, risks, alternatives). The diagram gets its own landscape page, and the browser's print dialog saves it as a PDF.
+- **Flow recording.** The chosen flow is played onto a canvas and saved as a video, so the animation can go in a slide deck or a message. It is drawn, not screen-captured, so it is clean at any window size.
 
 **Your data**
 
@@ -229,6 +244,9 @@ tests/            Vitest unit and integration tests
 | AI | Google Gemini through `@google/genai`, server side only, behind a provider abstraction |
 | Documents | `unpdf` (PDF), `mammoth` (DOCX), `jszip`, all running in the browser |
 | Storage | `localStorage` behind a repository interface; IndexedDB for original uploaded files |
+| Language | English and Spanish, with no dependency: typed dictionaries and a `useT()` hook |
+| Theme | Bootstrap 5.3's `data-bs-theme` plus the project's own tokens, applied before the first paint |
+| Exports | Hand-written SVG from the project data; PNG and video through a canvas; no export library |
 | Tests | Vitest, `fake-indexeddb` |
 
 Mermaid is used for **export only**. The diagram is rendered from the project's own data, so it can be inspected, edited and animated.
@@ -289,6 +307,37 @@ Read on the **server only** and never sent to the browser. Copy [`.env.example`]
 
 **Usage limits for public deployments.** Only requests that would call Gemini are counted. There is a per-client rate limit (`429` with `Retry-After`) and a global daily budget; when the budget is used up the mock answers, flagged. If the limiting code itself ever fails, the guard **fails safe**: the request is answered by the mock and the paid model is not called.
 
+## Sharing, exporting and printing
+
+Everything is in one place: **Export and share**, in the architecture toolbar and in a project's Settings.
+
+| What | Produces | Notes |
+| --- | --- | --- |
+| Share a read-only link | A URL | The project rides in the fragment (`/s#…`), which is never sent to a server. Snapshots and uploaded documents are left out, and the dialog says so. A full project comes to roughly 12,000 characters; past 8,000 you are warned that some chat apps cut long links |
+| Diagram as PNG | `.png` | Twice the screen resolution, scaled down automatically for very large diagrams |
+| Diagram as SVG | `.svg` | Vector, editable in other tools. The same file is embedded in the printable document |
+| Printable document | A page to print | `@media print` hides the application chrome and forces the light palette; the diagram prints on its own landscape page |
+| Record the flow | `.webm` (or `.mp4`) | Needs a browser that can record a canvas. The codec the browser chooses decides the extension |
+| JSON, Markdown, ADRs, Mermaid | Text files | As before, generated from the project data |
+
+Opening a shared link shows the project read-only, with the interactive diagram and the flow
+simulation. **Save in my browser** copies it in; if a project with that id is already there, both
+are kept.
+
+## Language and theme
+
+The interface is available in **English and Spanish**. The language is taken from the browser the
+first time and remembered afterwards; the switch is in the top bar, next to the theme. The chosen
+language travels with every AI request, so a configured Gemini answers in it.
+
+The **theme** follows your operating system by default, with light and dark available explicitly.
+Both the theme and the language are applied by a tiny same-origin script before the first paint,
+so there is no flash of the wrong theme and assistive technology never reads the wrong language.
+
+Not translated: text an AI produces (the built-in mock composes English from fixed rules, and is
+labelled as a mock wherever it appears), the demo project's own content, and the browser tab's
+title.
+
 ## Import, export and documents
 
 **Projects** are stored in your browser (`localStorage`), one entry per project, so a damaged entry cannot affect the others. Entries are validated when loaded; unreadable ones are reported and kept until you decide to download or remove them. If the browser's storage is full or blocked, Architecter tells you and offers a backup download.
@@ -305,7 +354,7 @@ Read on the **server only** and never sent to the browser. Copy [`.env.example`]
 npm test
 ```
 
-More than 250 tests cover the domain logic, schemas, import and migration, the storage layer (including corrupted data and a full browser storage), document validation and extraction with real PDF and DOCX files, the AI provider (retries, timeouts, malformed output, quota handling, fallback), the HTTP handler, the usage guard, security headers and a **full end-to-end workflow** from a description to a restored backup.
+More than 320 tests cover the domain logic, schemas, import and migration, the storage layer (including corrupted data and a full browser storage), document validation and extraction with real PDF and DOCX files, the AI provider (retries, timeouts, malformed output, quota handling, fallback), the HTTP handler, the usage guard, security headers, the diagram geometry and SVG export, the share-link codec (including truncated and hostile input), the flow recorder's timing, both translation dictionaries and a **full end-to-end workflow** from a description to a restored backup.
 
 Calls to the real Gemini API are **not** part of the automated suite (they need a key and consume quota). The Gemini provider is tested against a fake model client, and was verified manually against the real API. CI runs lint, type check, tests, a production build and a dependency audit ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
@@ -333,7 +382,7 @@ Architecter is a standard Next.js app and is prepared for [Vercel](https://verce
 
 Things to know:
 
-- The AI route allows up to 60 seconds. If your plan caps function duration below that, lower `AI_TIMEOUT_MS` and `AI_MAX_ATTEMPTS` accordingly.
+- The AI route allows up to 60 seconds, well inside the current platform default. If your host caps function duration below that, lower `AI_TIMEOUT_MS` and `AI_MAX_ATTEMPTS` accordingly.
 - The usage guard keeps its counters **in memory of each server instance**. On serverless hosting, instances do not share counters, so limits are approximate. For strict enforcement put a shared store (for example Redis) behind the same `AIGuard` interface, or use your host's rate limiting.
 - Never commit `.env.local`. Rotate the key immediately if it is ever exposed.
 
@@ -346,6 +395,9 @@ Things to know:
 - **AI quality depends on the model** and can be wrong. Treat every proposal as a draft to review.
 - **Usage limits are per instance** on serverless hosting (see above).
 - The diagram is laid out automatically and nodes cannot be dragged; there are no infrastructure boundary boxes yet.
+- **A share link carries the whole project**, so anyone who has it can read the project and a link already sent cannot be taken back. Snapshots and uploaded documents are deliberately left out.
+- **Recording a flow needs a browser that can record a canvas** (a recent Chrome, Edge or Firefox). Where it cannot, the action says so and points at the PNG export.
+- **The interface is translated, the content is not.** The built-in mock answers in English whatever the language, and so does the demo project; a configured Gemini answers in the chosen language. The browser tab's title stays in English, because it comes from the framework's metadata and is re-applied after hydration.
 - Mobile layouts were checked at 360 px in a desktop browser, not on physical devices, and a screen reader has not been used.
 - The Gemini model name and the response schema support can change on Google's side.
 

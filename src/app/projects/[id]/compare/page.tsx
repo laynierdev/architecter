@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PageIntro } from "@/components/ui/PageIntro";
 import { CompareView } from "./CompareView";
 
 export const metadata: Metadata = { title: "Compare" };
@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Compare" };
 export default function ComparePage() {
   return (
     <div className="ar-main">
-      <PageHeader title="Compare alternatives" description="Understand the trade-offs before committing. Scores are qualitative judgments, not measurements." />
+      <PageIntro title="page.compare" description="page.compareDescription" />
       <CompareView />
     </div>
   );

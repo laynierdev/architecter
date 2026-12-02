@@ -5,6 +5,8 @@ import { Background, Controls, MarkerType, MiniMap, Position, ReactFlow, type Ed
 import "@xyflow/react/dist/style.css";
 import type { ArchComponent, Relationship } from "@/domain/types";
 import { computeLayout, NODE_HEIGHT, NODE_WIDTH } from "@/services/diagramLayout";
+import { KIND_COLORS } from "@/services/diagramPalette";
+import { useT } from "@/i18n/I18nProvider";
 import { ArchEdge, type ArchEdgeType } from "./ArchEdge";
 import { ArchNode, type ArchNodeType } from "./ArchNode";
 
@@ -25,6 +27,7 @@ const nodeTypes = { arch: ArchNode };
 const edgeTypes = { arch: ArchEdge };
 
 export function DiagramCanvas({ components, relationships, selection, onSelect, activeEdgeIds, runId, stepMs, simulating }: Props) {
+  const t = useT();
   // Layout depends only on the graph structure, never on selection or animation state.
   const positions = useMemo(() => computeLayout(components, relationships), [components, relationships]);
 
@@ -93,31 +96,19 @@ export function DiagramCanvas({ components, relationships, selection, onSelect, 
       onEdgeClick={(_, edge) => onSelect({ type: "relationship", id: edge.id })}
       onPaneClick={() => onSelect(null)}
       attributionPosition="top-right"
-      aria-label="Architecture diagram. Click a component or connection to inspect it."
+      aria-label={t("architecture.diagramLabel")}
     >
-      <Background gap={22} color="#e4e7ef" />
+      {/* The dot colour follows the theme through CSS (see _app.scss): a hardcoded prop could not. */}
+      <Background gap={22} />
       <Controls showInteractive={false} />
       <MiniMap
         pannable
         zoomable
         nodeStrokeWidth={2}
-        nodeColor={(n) => kindHex((n.data as { component: ArchComponent }).component.kind)}
+        // The minimap draws raw SVG attributes, where CSS variables are not resolved reliably.
+        nodeColor={(n) => KIND_COLORS[(n.data as { component: ArchComponent }).component.kind]}
         style={{ height: 90, width: 140 }}
       />
     </ReactFlow>
   );
-}
-
-// MiniMap draws raw SVG attributes where CSS variables are not reliably resolved.
-function kindHex(kind: ArchComponent["kind"]): string {
-  const map: Record<ArchComponent["kind"], string> = {
-    client: "#5c6bc0",
-    gateway: "#0f9d8a",
-    service: "#2f7be5",
-    database: "#d98a00",
-    cache: "#d6455d",
-    queue: "#8e5bd6",
-    external: "#6b7385",
-  };
-  return map[kind];
 }

@@ -5,13 +5,22 @@ import { findConflicts, resolveImport, type ConflictStrategy, type ImportParseRe
 import { FormError } from "@/components/ui/Fields";
 import { Modal } from "@/components/ui/Modal";
 import { StorageError } from "@/repositories/projectRepository";
+import { useT, type Translate } from "@/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n/messages";
 import { getDocumentStore, getProjectRepository } from "@/state/store";
 
-const STRATEGIES: { value: ConflictStrategy; label: string }[] = [
-  { value: "keep-both", label: "Keep both (import as a copy)" },
-  { value: "replace", label: "Replace the existing project" },
-  { value: "skip", label: "Skip this project" },
+const STRATEGIES: { value: ConflictStrategy; label: MessageKey }[] = [
+  { value: "keep-both", label: "import.keepBoth" },
+  { value: "replace", label: "import.replace" },
+  { value: "skip", label: "import.skip" },
 ];
+
+/** Joins the human-readable details of an import outcome, in the reader's language. */
+function summarize(t: Translate, saved: number, copied: number, replaced: number, skipped: number): string {
+  const details = [copied ? t("import.detailCopied", { count: copied }) : "", replaced ? t("import.detailReplaced", { count: replaced }) : ""].filter(Boolean);
+  const summary = saved === 1 ? t("import.summaryOne") : t("import.summary", { count: saved });
+  return `${summary}${details.length ? ` (${details.join(", ")})` : ""}${skipped ? t("import.skipped", { count: skipped }) : ""}.`;
+}
 
 interface Props {
   fileName: string;
@@ -25,6 +34,7 @@ interface Props {
  * are always added as separate projects; they are never merged into an existing one.
  */
 export function ImportModal({ fileName, result, onClose, onImported }: Props) {
+  const t = useT();
   const repository = getProjectRepository();
   const existing = repository.list();
   const candidates = findConflicts(existing, result.projects);
@@ -51,27 +61,25 @@ export function ImportModal({ fileName, result, onClose, onImported }: Props) {
       await Promise.all(replacedIds.map((id) => getDocumentStore().deleteProject(id).catch(() => undefined)));
     } catch (e) {
       setBusy(false);
-      setError(`${e instanceof StorageError ? e.message : "The import failed."} ${saved} of ${outcome.save.length} project(s) were imported before the problem.`);
+      setError(t("import.partial", { message: e instanceof StorageError ? e.message : t("import.failed"), saved, total: outcome.save.length }));
       return;
     }
-    const details = [outcome.copied ? `${outcome.copied} as a copy` : "", outcome.replaced ? `${outcome.replaced} replaced an existing project` : ""].filter(Boolean);
-    const summary = `${saved} project${saved === 1 ? "" : "s"} imported${details.length ? ` (${details.join(", ")})` : ""}`;
-    onImported(`${summary}${outcome.skipped ? `, ${outcome.skipped} skipped` : ""}.`);
+    onImported(summarize(t, saved, outcome.copied, outcome.replaced, outcome.skipped));
     onClose();
   };
 
   const toImport = candidates.filter((c) => !c.conflict || choiceFor(c.project.id) !== "skip").length;
 
   return (
-    <Modal title="Review import" onClose={onClose} size="lg">
+    <Modal title={t("import.title")} onClose={onClose} size="lg">
       <p className="text-muted-ar fs-xs">
-        File: <strong>{fileName}</strong>. Nothing is saved until you press Import.
+        {t("import.file")} <strong>{fileName}</strong>. {t("import.nothingSaved")}
       </p>
       <FormError message={error} />
 
       {errors.length > 0 && (
         <div className="alert alert-danger" role="alert">
-          <strong>{result.projects.length === 0 ? "This file cannot be imported." : "Some projects in this file cannot be imported."}</strong>
+          <strong>{result.projects.length === 0 ? t("import.fileCannot") : t("import.someCannot")}</strong>
           <ul className="mb-0 mt-1 ps-3">
             {errors.map((i, n) => (
               <li key={n}>
@@ -100,25 +108,25 @@ export function ImportModal({ fileName, result, onClose, onImported }: Props) {
               <span>
                 <span className="fw-semibold d-block">{project.name}</span>
                 <span className="fs-xs text-muted-ar">
-                  {project.components.length} components · {project.adrs.length} ADRs · {project.risks.length} risks
+                  {t("import.counts", { components: project.components.length, adrs: project.adrs.length, risks: project.risks.length })}
                 </span>
               </span>
               {conflict ? (
                 <span className="d-flex align-items-center gap-2">
-                  <span className="badge text-bg-warning">Already exists</span>
+                  <span className="badge text-bg-warning">{t("import.alreadyExists")}</span>
                   <label htmlFor={`strategy-${index}`} className="visually-hidden">
-                    What to do with {project.name}
+                    {t("import.whatToDo", { name: project.name })}
                   </label>
                   <select id={`strategy-${index}`} className="form-select form-select-sm" style={{ width: "auto" }} value={choiceFor(project.id)} onChange={(e) => setChoices((c) => ({ ...c, [project.id]: e.target.value as ConflictStrategy }))}>
                     {STRATEGIES.map((s) => (
                       <option key={s.value} value={s.value}>
-                        {s.label}
+                        {t(s.label)}
                       </option>
                     ))}
                   </select>
                 </span>
               ) : (
-                <span className="badge text-bg-success">New</span>
+                <span className="badge text-bg-success">{t("import.new")}</span>
               )}
             </li>
           ))}
@@ -127,11 +135,11 @@ export function ImportModal({ fileName, result, onClose, onImported }: Props) {
 
       <div className="d-flex gap-2 justify-content-end">
         <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </button>
         {candidates.length > 0 && (
           <button type="button" className="btn btn-primary" disabled={busy || toImport === 0} onClick={runImport}>
-            Import {toImport} project{toImport === 1 ? "" : "s"}
+            {toImport === 1 ? t("import.importOne") : t("import.import", { count: toImport })}
           </button>
         )}
       </div>
